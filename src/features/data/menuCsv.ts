@@ -138,7 +138,7 @@ function parseActive(text: string): boolean | undefined | null {
   const value = text.toLowerCase();
   if (!value) return undefined;
   if (['1', 'ya', 'y', 'true', 'aktif'].includes(value)) return true;
-  if (['0', 'tidak', 't', 'false', 'nonaktif', 'habis'].includes(value)) return false;
+  if (['0', 'tidak', 't', 'false', 'nonaktif'].includes(value)) return false;
   return null;
 }
 

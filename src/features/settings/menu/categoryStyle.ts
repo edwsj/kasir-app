@@ -17,8 +17,11 @@ export const PRINT_TARGETS: { value: PrintTarget; label: string }[] = [
   { value: 'none', label: 'Tidak dicetak' },
 ];
 
-export const printTargetLabel = (target: PrintTarget) =>
-  PRINT_TARGETS.find((t) => t.value === target)?.label ?? '';
+/** Keterangan cetak di daftar kategori; tanpa pemisahan tiket, Dapur/Bar tidak relevan. */
+export function printTargetLabel(target: PrintTarget, split: boolean): string {
+  if (!split) return target === 'none' ? 'tidak dicetak' : '';
+  return `cetak: ${PRINT_TARGETS.find((t) => t.value === target)?.label}`;
+}
 
 export const colorForIndex = (index: number) =>
   CATEGORY_COLORS[index % CATEGORY_COLORS.length]?.value ?? '#475569';

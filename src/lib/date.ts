@@ -1,0 +1,20 @@
+import { useEffect, useState } from 'react';
+
+/** Date → "20261220" menurut jam perangkat. */
+export const dateStamp = (d = new Date()) =>
+  `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+
+/** Tanggal hari ini; komponen ikut diperbarui saat hari berganti walau aplikasi dibiarkan terbuka. */
+export function useToday(): string {
+  const [today, setToday] = useState(() => dateStamp());
+  useEffect(() => {
+    const check = () => setToday(dateStamp());
+    const timer = setInterval(check, 30_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  return today;
+}

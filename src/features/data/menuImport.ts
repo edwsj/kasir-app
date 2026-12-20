@@ -113,7 +113,7 @@ export function buildImportPlan(
     if (nameKey(sub) !== nameKey(row.subcategory)) note('sub kategori', sub, row.subcategory);
     if (row.code && codeKey(existing.code) !== row.code) note('kode', existing.code, row.code);
     if (row.active !== undefined && row.active !== existing.active) {
-      otherChanges.push(row.active ? 'tersedia lagi' : 'ditandai habis');
+      otherChanges.push(row.active ? 'diaktifkan lagi' : 'dinonaktifkan');
     }
 
     const entry = { row, existing, otherChanges };
@@ -203,7 +203,14 @@ export async function applyImport(parsed: ParsedMenu, mode: ImportMode): Promise
       } else {
         const code = row.code || nextCode(row.category, usedCodes);
         usedCodes.add(code);
-        created.push({ ...fields, code, active: row.active ?? true, isFavorite: false, sortOrder });
+        created.push({
+          ...fields,
+          code,
+          active: row.active ?? true,
+          isFavorite: false,
+          soldOutDate: null,
+          sortOrder,
+        });
       }
     }
     await db.menuItems.bulkPut(updated);

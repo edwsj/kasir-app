@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: SettingsMap = {
   roundingStep: 0,
   roundingMode: 'nearest',
   paperWidth: 58,
+  splitOrderTickets: false,
   qrisImage: null,
   notePresets: ['Pedas', 'Tidak pedas', 'Tanpa es', 'Sedikit gula', 'Dibungkus'],
 };

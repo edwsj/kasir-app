@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { seedDatabase } from './seed';
+import { dateStamp } from '@/lib/date';
 import type {
   Area,
   Category,
@@ -41,6 +42,18 @@ export class KasirDB extends Dexie {
       payments: '++id, orderId, paidAt',
       orderLogs: '++id, orderId, at',
     });
+
+    // Versi 2: "habis" menjadi status harian. Dulu tombol Habis memakai active=false, jadi menu
+    // itu dianggap habis hari ini dan pulih besok.
+    this.version(2).upgrade((tx) =>
+      tx
+        .table<MenuItem>('menuItems')
+        .toCollection()
+        .modify((item) => {
+          item.soldOutDate = item.active ? null : dateStamp();
+          item.active = true;
+        }),
+    );
 
     // "populate" hanya jalan sekali, saat database pertama kali dibuat, dan ikut transaksi
     // pembuatannya. Data yang kemudian dihapus pengguna tidak akan muncul lagi.

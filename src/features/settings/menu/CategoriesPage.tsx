@@ -12,9 +12,11 @@ import {
   Select,
   showToast,
   SortableRow,
+  Switch,
 } from '@/components/ui';
 import type { Category, Subcategory } from '@/db';
 import { errorMessage } from '@/lib/errors';
+import { useSetting } from '@/lib/useSetting';
 import { CATEGORY_COLORS, colorForIndex, PRINT_TARGETS, printTargetLabel } from './categoryStyle';
 import {
   deleteCategory,
@@ -36,6 +38,7 @@ type Sheet =
 
 export function CategoriesPage() {
   const catalog = useLiveQuery(loadCatalog);
+  const split = useSetting('splitOrderTickets') ?? false;
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const close = () => setSheet(null);
 
@@ -125,7 +128,12 @@ export function CategoriesPage() {
             <SortableRow
               heading
               name={category.name}
-              detail={`${countIn('categoryId', category.id)} menu, cetak: ${printTargetLabel(category.printTarget)}`}
+              detail={[
+                `${countIn('categoryId', category.id)} menu`,
+                printTargetLabel(category.printTarget, split),
+              ]
+                .filter(Boolean)
+                .join(', ')}
               leading={
                 <span
                   aria-hidden
@@ -204,6 +212,7 @@ function CategorySheet({ initial, onClose, onDelete }: EditSheetProps<CategoryIn
   const [name, setName] = useState(initial.name);
   const [color, setColor] = useState(initial.color);
   const [printTarget, setPrintTarget] = useState(initial.printTarget);
+  const split = useSetting('splitOrderTickets') ?? false;
   return (
     <FormSheet
       title={id ? 'Ubah kategori' : 'Tambah kategori'}
@@ -239,12 +248,25 @@ function CategorySheet({ initial, onClose, onDelete }: EditSheetProps<CategoryIn
           ))}
         </div>
       </div>
-      <ChoiceGroup
-        label="Tujuan cetak pesanan"
-        options={PRINT_TARGETS}
-        value={printTarget}
-        onChange={setPrintTarget}
-      />
+      {split ? (
+        <ChoiceGroup
+          label="Tujuan cetak pesanan"
+          options={PRINT_TARGETS}
+          value={printTarget}
+          onChange={setPrintTarget}
+        />
+      ) : (
+        <Switch
+          label="Cetak di tiket pesanan"
+          checked={printTarget !== 'none'}
+          // Tujuan Dapur/Bar yang lama dipertahankan, siapa tahu tiket dipisah lagi nanti.
+          onChange={(on) =>
+            setPrintTarget(
+              !on ? 'none' : initial.printTarget !== 'none' ? initial.printTarget : 'kitchen',
+            )
+          }
+        />
+      )}
     </FormSheet>
   );
 }

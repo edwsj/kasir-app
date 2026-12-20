@@ -8,6 +8,7 @@ import {
   moveTable,
   saveTable,
 } from '@/features/tables/tablesRepo';
+import { availabilityOf } from './menu/availability';
 import { codePrefix } from './menu/menuCode';
 import {
   deleteCategory,
@@ -77,7 +78,21 @@ describe('kategori', () => {
 });
 
 describe('menu', () => {
-  const base = { categoryId: 1, subcategoryId: 1, price: 1000, active: true, isFavorite: false };
+  const base = {
+    categoryId: 1,
+    subcategoryId: 1,
+    price: 1000,
+    active: true,
+    isFavorite: false,
+    soldOutDate: null,
+  };
+
+  it('habis hanya berlaku pada tanggalnya, nonaktif berlaku terus', () => {
+    const soldOut = { active: true, soldOutDate: '20261220' };
+    expect(availabilityOf(soldOut, '20261220')).toBe('soldout');
+    expect(availabilityOf(soldOut, '20261221')).toBe('available');
+    expect(availabilityOf({ active: false, soldOutDate: null }, '20261221')).toBe('inactive');
+  });
 
   it('membuat kode otomatis dan menolak kode atau nama kembar', async () => {
     await saveMenuItem({ ...base, code: '', name: 'Nasi Uduk' });

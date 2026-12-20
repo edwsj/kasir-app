@@ -29,7 +29,7 @@ export const MORE_SECTIONS: MoreSection[] = [
   {
     path: 'kategori',
     title: 'Kategori',
-    description: 'Kategori, sub kategori, dan tujuan cetak.',
+    description: 'Kategori, sub kategori, dan urutannya.',
     icon: Tags,
   },
   {
@@ -47,7 +47,7 @@ export const MORE_SECTIONS: MoreSection[] = [
   {
     path: 'toko',
     title: 'Pengaturan toko',
-    description: 'Info struk, pajak, service, pembulatan, QRIS.',
+    description: 'Struk, pajak, service, tiket pesanan, QRIS.',
     icon: Store,
   },
   {

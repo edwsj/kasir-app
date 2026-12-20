@@ -44,6 +44,7 @@ export function buildSeed() {
           price,
           active: true,
           isFavorite: false,
+          soldOutDate: null,
           sortOrder: id,
         });
       }

@@ -49,8 +49,11 @@ export interface MenuItem {
   subcategoryId: number | null;
   name: string;
   price: number;
+  /** false = tidak dijual lagi. Untuk habis sementara, pakai soldOutDate. */
   active: boolean;
   isFavorite: boolean;
+  /** Tanggal (YYYYMMDD) menu ditandai habis; hanya berlaku hari itu. */
+  soldOutDate: string | null;
   sortOrder: number;
 }
 
@@ -141,6 +144,11 @@ export interface SettingsMap {
   roundingStep: RoundingStep;
   roundingMode: RoundingMode;
   paperWidth: PaperWidth;
+  /**
+   * true: tiket pesanan dipisah per printTarget (Dapur, Bar). false: satu tiket berisi semua item
+   * yang printTarget-nya bukan 'none'.
+   */
+  splitOrderTickets: boolean;
   qrisImage: Blob | null;
   notePresets: string[];
 }

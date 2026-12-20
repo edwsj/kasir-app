@@ -50,6 +50,8 @@ Versi baru diunduh di latar belakang. Banner "Versi baru tersedia" muncul dan ka
 3. Simpan sebagai **CSV UTF-8**, bukan .xlsx.
 4. **Pilih file CSV**, periksa perubahannya, lalu **Simpan**.
 
+Kolom `aktif`: 1 = dijual, 0 = tidak dijual lagi. Status "Habis" hanya berlaku hari itu dan tidak ikut diekspor.
+
 "Tambah & perbarui" tidak menghapus apa pun. "Ganti semua menu" menghapus menu yang tidak ada di file, dan hanya bisa disimpan bila tidak ada baris error.
 
 ## Data awal

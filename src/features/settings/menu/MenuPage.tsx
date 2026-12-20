@@ -18,15 +18,18 @@ import {
 } from '@/components/ui';
 import { db, type MenuItem } from '@/db';
 import { cn } from '@/lib/cn';
+import { dateStamp, useToday } from '@/lib/date';
 import { formatRupiah } from '@/lib/format';
 import { vibrate } from '@/lib/haptics';
 import { nameKey } from '@/lib/text';
+import { availabilityOf } from './availability';
 import { loadCatalog, saveMenuItem, sortMenu, type Catalog, type MenuItemInput } from './menuRepo';
 
-type Filter = 'all' | 'favorite' | 'soldout' | number;
+type Filter = 'all' | 'favorite' | 'soldout' | 'inactive' | number;
 
 export function MenuPage() {
   const catalog = useLiveQuery(loadCatalog);
+  const today = useToday();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<MenuItemInput | null>(null);
@@ -36,7 +39,9 @@ export function MenuPage() {
   const words = nameKey(query).split(' ');
   const items = sorted.filter((m) => {
     if (filter === 'favorite' && !m.isFavorite) return false;
-    if (filter === 'soldout' && m.active) return false;
+    if ((filter === 'soldout' || filter === 'inactive') && availabilityOf(m, today) !== filter) {
+      return false;
+    }
     if (typeof filter === 'number' && m.categoryId !== filter) return false;
     const text = `${m.name} ${m.code}`.toLowerCase();
     return words.every((w) => text.includes(w));
@@ -63,6 +68,7 @@ export function MenuPage() {
       price: 0,
       active: true,
       isFavorite: false,
+      soldOutDate: null,
     });
   };
 
@@ -83,6 +89,7 @@ export function MenuPage() {
     { value: 'favorite', label: 'Favorit' },
     { value: 'soldout', label: 'Habis' },
     ...(catalog?.categories.map((c) => ({ value: c.id, label: c.name })) ?? []),
+    { value: 'inactive', label: 'Nonaktif' },
   ];
 
   return (
@@ -153,7 +160,12 @@ export function MenuPage() {
                 onClick={() => setEditing(m)}
                 className="min-h-12 min-w-0 flex-1 text-left"
               >
-                <span className={cn('block font-semibold', !m.active && 'text-muted')}>
+                <span
+                  className={cn(
+                    'block font-semibold',
+                    availabilityOf(m, today) !== 'available' && 'text-muted',
+                  )}
+                >
                   {m.name}
                 </span>
                 <span className="block text-sm text-muted">{placeOf(m)}</span>
@@ -187,22 +199,7 @@ export function MenuPage() {
                 {formatRupiah(m.price)}
                 <Pencil className="size-4" aria-hidden />
               </button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={m.active}
-                aria-label={`${m.name} tersedia`}
-                onClick={() => {
-                  vibrate();
-                  void db.menuItems.update(m.id, { active: !m.active });
-                }}
-                className={cn(
-                  'min-h-12 min-w-28 rounded-xl border px-4 font-semibold',
-                  m.active ? 'border-line text-muted' : 'border-danger bg-danger text-on-danger',
-                )}
-              >
-                {m.active ? 'Tersedia' : 'Habis'}
-              </button>
+              <AvailabilityButton item={m} today={today} onEdit={() => setEditing(m)} />
             </div>
           </li>
         ))}
@@ -218,6 +215,52 @@ export function MenuPage() {
       )}
       {pricing && <PriceSheet item={pricing} onClose={() => setPricing(null)} />}
     </Page>
+  );
+}
+
+/** Tandai habis untuk hari ini; besok otomatis tersedia lagi. */
+function AvailabilityButton({
+  item,
+  today,
+  onEdit,
+}: {
+  item: MenuItem;
+  today: string;
+  onEdit: () => void;
+}) {
+  const status = availabilityOf(item, today);
+  const base = 'min-h-12 min-w-28 rounded-xl border px-4 font-semibold';
+  if (status === 'inactive') {
+    return (
+      <button
+        type="button"
+        aria-label={`${item.name} nonaktif, ubah`}
+        onClick={onEdit}
+        className={cn(base, 'border-dashed border-muted text-muted')}
+      >
+        Nonaktif
+      </button>
+    );
+  }
+  const soldOut = status === 'soldout';
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={!soldOut}
+      aria-label={`${item.name} tersedia`}
+      onClick={() => {
+        vibrate();
+        void db.menuItems.update(item.id, { soldOutDate: soldOut ? null : dateStamp() });
+        if (!soldOut) showToast(`${item.name} habis, besok tersedia lagi`);
+      }}
+      className={cn(
+        base,
+        soldOut ? 'border-danger bg-danger text-on-danger' : 'border-line text-muted',
+      )}
+    >
+      {soldOut ? 'Habis' : 'Tersedia'}
+    </button>
   );
 }
 
@@ -320,8 +363,8 @@ function MenuItemSheet({ initial, catalog, onClose, onDelete }: MenuItemSheetPro
       />
       <div>
         <Switch
-          label="Tersedia"
-          description="Matikan bila habis."
+          label="Dijual"
+          description="Matikan bila menu ini tidak dijual lagi."
           checked={form.active}
           onChange={(active) => set({ active })}
         />

@@ -6,6 +6,7 @@ import type { Catalog } from '@/features/settings/menu/menuRepo';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
 import { formatRupiah } from '@/lib/format';
+import { useSetting } from '@/lib/useSetting';
 import type { ParsedMenu } from './menuCsv';
 import {
   applyImport,
@@ -30,6 +31,7 @@ interface Props {
 
 export function ImportPreview({ fileName, parsed, catalog, onClose }: Props) {
   const [mode, setMode] = useState<ImportMode>('merge');
+  const split = useSetting('splitOrderTickets') ?? false;
   const [saving, setSaving] = useState(false);
   const plan = useMemo(() => buildImportPlan(parsed, catalog, mode), [parsed, catalog, mode]);
   const blocked = blockedReason(plan, mode);
@@ -102,8 +104,8 @@ export function ImportPreview({ fileName, parsed, catalog, onClose }: Props) {
         )}
         {plan.newCategories.length > 0 && (
           <p className="text-sm text-muted">
-            Kategori baru: {plan.newCategories.join(', ')}. Cek tujuan cetaknya (Dapur/Bar) di
-            halaman Kategori setelah disimpan.
+            Kategori baru: {plan.newCategories.join(', ')}.
+            {split && ' Cek tujuan cetaknya (Dapur/Bar) di halaman Kategori setelah disimpan.'}
           </p>
         )}
       </div>

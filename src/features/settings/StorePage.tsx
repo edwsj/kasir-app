@@ -108,6 +108,19 @@ function StoreForm({ initial }: { initial: SettingsMap }) {
         )}
       </Section>
 
+      <Section title="Tiket pesanan">
+        <Switch
+          label="Pisahkan tiket Dapur dan Bar"
+          description={
+            form.splitOrderTickets
+              ? 'Tujuan tiap kategori diatur di halaman Kategori.'
+              : 'Makanan dan minuman dicetak dalam satu tiket.'
+          }
+          checked={form.splitOrderTickets}
+          onChange={(v) => set('splitOrderTickets', v)}
+        />
+      </Section>
+
       <Section title="Gambar QRIS">
         <QrisField />
       </Section>

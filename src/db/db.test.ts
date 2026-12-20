@@ -1,5 +1,7 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { dateStamp } from '@/lib/date';
 import { KasirDB } from './db';
 
 describe('database', () => {
@@ -33,6 +35,22 @@ describe('database', () => {
     db.close();
     db = new KasirDB('test');
     expect(await db.menuItems.count()).toBe(0);
+  });
+
+  it('versi 1 → 2: menu yang ditandai habis menjadi habis hari ini saja', async () => {
+    await db.delete();
+    const old = new Dexie('test');
+    old.version(1).stores({ menuItems: '++id, code, categoryId, subcategoryId, sortOrder' });
+    await old.table('menuItems').bulkAdd([
+      { name: 'A', active: true },
+      { name: 'B', active: false },
+    ]);
+    old.close();
+    db = new KasirDB('test');
+    expect(await db.menuItems.toArray()).toMatchObject([
+      { name: 'A', active: true, soldOutDate: null },
+      { name: 'B', active: true, soldOutDate: dateStamp() },
+    ]);
   });
 
   it('melanjutkan id otomatis setelah data awal', async () => {

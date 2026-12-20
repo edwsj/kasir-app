@@ -25,6 +25,7 @@ export interface MenuItemInput {
   price: number;
   active: boolean;
   isFavorite: boolean;
+  soldOutDate: string | null;
 }
 
 export async function loadCatalog() {
