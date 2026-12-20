@@ -69,6 +69,20 @@ export class KasirDB extends Dexie {
         }),
     );
 
+    // Versi 4: catatan cetak dapur pindah dari tiap baris ke order (lihat Order.kitchenSent).
+    this.version(4).upgrade((tx) =>
+      tx
+        .table<Order>('orders')
+        .toCollection()
+        .modify((order) => {
+          order.kitchenSent = [];
+          order.kitchenPrintedAt = null;
+          for (const line of order.items) {
+            delete (line as Partial<Record<'kitchenPrintedQty', number>>).kitchenPrintedQty;
+          }
+        }),
+    );
+
     // "populate" hanya jalan sekali, saat database pertama kali dibuat, dan ikut transaksi
     // pembuatannya. Data yang kemudian dihapus pengguna tidak akan muncul lagi.
     this.on('populate', (tx) => seedDatabase(tx));

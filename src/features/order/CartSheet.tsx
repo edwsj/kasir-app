@@ -6,7 +6,10 @@ import { lineTotal } from '@/lib/calc';
 import { errorMessage } from '@/lib/errors';
 import { formatRupiah } from '@/lib/format';
 import { useBackLayer } from '@/lib/useBackLayer';
-import { BillView } from './BillView';
+import { PrintPreviewSheet } from '@/features/printer/PrintPreviewSheet';
+import { canPrint, usePrinterStore } from '@/features/printer/printerService';
+import { loadBillDoc, loadKitchenDoc, printBill, printKitchen } from '@/features/printer/printJobs';
+import { countChanges, kitchenChanges } from './kitchen';
 import { NoteEditor, type NoteDraft } from './NoteEditor';
 import { changeLineNote, changeLineQty, markBillGiven, type OrderRef } from './orderRepo';
 
@@ -17,10 +20,16 @@ interface Props {
   notePresets: string[];
   /** Langsung buka catatan baris ini (dari tombol catatan di daftar menu). */
   noteLine?: OrderLine;
+  /** Langsung buka pratinjau tiket dapur berisi semua item. */
+  reprint?: boolean;
   onClose: () => void;
 }
 
-type View = { kind: 'list' } | { kind: 'bill' } | { kind: 'note'; draft: NoteDraft };
+type View =
+  | { kind: 'list' }
+  | { kind: 'bill' }
+  | { kind: 'kitchen'; all: boolean }
+  | { kind: 'note'; draft: NoteDraft };
 
 const draftOf = (line: OrderLine): NoteDraft => ({
   lineId: line.lineId,
@@ -31,13 +40,25 @@ const draftOf = (line: OrderLine): NoteDraft => ({
 });
 
 const report = (e: unknown) => showToast(errorMessage(e), 'error');
-const printerSoon = () => showToast('Cetak ke dapur tersedia setelah fase printer');
 const paymentSoon = () => showToast('Pembayaran tersedia di fase berikutnya');
 
-export function CartSheet({ orderRef, order, title, notePresets, noteLine, onClose }: Props) {
+export function CartSheet({
+  orderRef,
+  order,
+  title,
+  notePresets,
+  noteLine,
+  reprint,
+  onClose,
+}: Props) {
   const [view, setView] = useState<View>(
-    noteLine ? { kind: 'note', draft: draftOf(noteLine) } : { kind: 'list' },
+    noteLine
+      ? { kind: 'note', draft: draftOf(noteLine) }
+      : reprint
+        ? { kind: 'kitchen', all: true }
+        : { kind: 'list' },
   );
+  const printerStatus = usePrinterStore((s) => s.status);
   const lines = order?.items ?? [];
   const back = () => setView({ kind: 'list' });
 
@@ -55,7 +76,7 @@ export function CartSheet({ orderRef, order, title, notePresets, noteLine, onClo
     saveNote();
     back();
   };
-  useBackLayer(view.kind !== 'list' && !noteLine, leaveView);
+  useBackLayer(view.kind !== 'list' && !noteLine && !reprint, leaveView);
 
   if (view.kind === 'note') {
     return (
@@ -80,35 +101,54 @@ export function CartSheet({ orderRef, order, title, notePresets, noteLine, onClo
 
   if (view.kind === 'bill' && order) {
     return (
-      <BottomSheet
-        open
-        onClose={close}
+      <PrintPreviewSheet
         title={`Tagihan ${title}`}
-        footer={
-          <div className="flex gap-3">
-            <Button variant="secondary" size="lg" onClick={back}>
-              Kembali
-            </Button>
-            <Button
-              size="lg"
-              className="flex-1 px-3"
-              disabled={order.billPrintedAt !== null}
-              onClick={() => {
-                markBillGiven(orderRef)
-                  .then(() => showToast('Meja ditandai menunggu bayar'))
-                  .catch(report);
-                onClose();
-              }}
-            >
-              {order.billPrintedAt === null ? 'Tandai sudah ditagih' : 'Sudah ditagih'}
-            </Button>
-          </div>
+        load={() => loadBillDoc(order.id)}
+        onPrint={() => printBill(order)}
+        onClose={close}
+        secondary={
+          <Button
+            variant="secondary"
+            size="lg"
+            className="px-3 text-base"
+            disabled={order.billPrintedAt !== null}
+            onClick={() => {
+              markBillGiven(orderRef)
+                .then(() => showToast('Meja ditandai menunggu bayar'))
+                .catch(report);
+              onClose();
+            }}
+          >
+            {order.billPrintedAt === null ? 'Tandai ditagih' : 'Sudah ditagih'}
+          </Button>
         }
-      >
-        <BillView order={order} />
-      </BottomSheet>
+      />
     );
   }
+
+  if (view.kind === 'kitchen' && order) {
+    const { all } = view;
+    return (
+      <PrintPreviewSheet
+        title={all ? 'Cetak ulang semua' : `Tiket dapur ${title}`}
+        load={() => loadKitchenDoc(order.id, all)}
+        onPrint={() => printKitchen(order, all)}
+        onClose={close}
+      />
+    );
+  }
+
+  const toKitchen = order ? countChanges(kitchenChanges(lines, order.kitchenSent)) : 0;
+  const sendToKitchen = () => {
+    if (!order) return;
+    // Tanpa printer, atau tidak ada yang baru: perlihatkan tiketnya dulu.
+    if (toKitchen === 0 || !canPrint(printerStatus)) {
+      setView({ kind: 'kitchen', all: toKitchen === 0 });
+      return;
+    }
+    printKitchen(order);
+    onClose();
+  };
 
   return (
     <BottomSheet
@@ -117,7 +157,7 @@ export function CartSheet({ orderRef, order, title, notePresets, noteLine, onClo
       title={title}
       footer={
         order &&
-        lines.length > 0 && (
+        (lines.length > 0 || toKitchen > 0) && (
           <>
             <p className="flex items-baseline justify-between border-t border-line py-3">
               <span className="text-muted">Total</span>
@@ -129,20 +169,26 @@ export function CartSheet({ orderRef, order, title, notePresets, noteLine, onClo
               <Button
                 variant="secondary"
                 size="lg"
-                className="px-1 text-base"
-                onClick={printerSoon}
+                className="px-1! text-base! leading-tight"
+                onClick={sendToKitchen}
               >
-                Cetak Dapur
+                {toKitchen > 0 ? `Cetak Dapur\u00a0(${toKitchen})` : 'Cetak Dapur'}
               </Button>
               <Button
                 variant="secondary"
                 size="lg"
-                className="px-1 text-base"
+                className="px-1! text-base! leading-tight"
+                disabled={lines.length === 0}
                 onClick={() => setView({ kind: 'bill' })}
               >
-                Tagihan
+                Cetak Tagihan
               </Button>
-              <Button size="lg" className="px-1" onClick={paymentSoon}>
+              <Button
+                size="lg"
+                className="px-1!"
+                disabled={lines.length === 0}
+                onClick={paymentSoon}
+              >
                 Bayar
               </Button>
             </div>

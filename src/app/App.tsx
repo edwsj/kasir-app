@@ -4,6 +4,8 @@ import { UpdateBanner } from '@/components/layout/UpdateBanner';
 import { ConfirmHost, ToastHost } from '@/components/ui';
 import { ImportExportPage } from '@/features/data/ImportExportPage';
 import { OrderPage } from '@/features/order/OrderPage';
+import { PrintBanner } from '@/features/printer/PrintBanner';
+import { PrinterPage } from '@/features/printer/PrinterPage';
 import { CategoriesPage } from '@/features/settings/menu/CategoriesPage';
 import { MenuPage } from '@/features/settings/menu/MenuPage';
 import { StorePage } from '@/features/settings/StorePage';
@@ -42,9 +44,11 @@ export function App() {
           <Route path="/lainnya/import-export" element={<ImportExportPage />} />
           <Route path="/lainnya/meja" element={<ManageTablesPage />} />
           <Route path="/lainnya/toko" element={<StorePage />} />
+          <Route path="/lainnya/printer" element={<PrinterPage />} />
           <Route path="/lainnya/tentang" element={<AboutPage />} />
           <Route path="*" element={<Navigate to="/meja" replace />} />
         </Routes>
+        <PrintBanner />
       </div>
       <ToastHost />
       <ConfirmHost />

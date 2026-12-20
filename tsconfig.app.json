@@ -10,7 +10,7 @@
     "jsx": "react-jsx",
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client"],
+    "types": ["vite/client", "web-bluetooth"],
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

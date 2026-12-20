@@ -7,6 +7,7 @@ import { Chip, EmptyState, FormSheet, Input } from '@/components/ui';
 import { db, type DiningTable, type Order } from '@/db';
 import { countItems } from '@/features/order/orderLines';
 import { createTakeAway, discardEmptyOrders } from '@/features/order/orderRepo';
+import { PrinterStatusButton } from '@/features/printer/PrinterStatusButton';
 import { runAfterClose } from '@/lib/backStack';
 import { cn } from '@/lib/cn';
 import { formatRupiah } from '@/lib/format';
@@ -47,6 +48,7 @@ export function TablesPage() {
   return (
     <Page
       title="Meja"
+      actions={<PrinterStatusButton />}
       subtitle={data && `${busy} terisi · ${tables.length - busy} kosong`}
       toolbar={
         <div className="flex gap-2 overflow-x-auto px-4 pb-3">

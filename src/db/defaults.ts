@@ -16,4 +16,10 @@ export const DEFAULT_SETTINGS: SettingsMap = {
   splitOrderTickets: false,
   qrisImage: null,
   notePresets: ['Pedas', 'Tidak Pedas', 'Tanpa Es', 'Less Sugar', 'Dibungkus'],
+  printerDevice: null,
+  printerServices: [],
+  receiptCopies: 1,
+  autoCut: false,
+  feedLines: 3,
+  autoPrintKitchen: false,
 };

@@ -1,8 +1,9 @@
-import { db, getPricingSettings, type Order, type OrderAction } from '@/db';
+import { db, getPricingSettings, type KitchenItem, type Order, type OrderAction } from '@/db';
 import { calcTotals } from '@/lib/calc';
 import { dateStamp } from '@/lib/date';
 import { UserError } from '@/lib/errors';
 import { cleanText } from '@/lib/text';
+import { combineKitchen } from './kitchen';
 import { addItem, changeQty, countItems, mergeLines, setNote, type NewItem } from './orderLines';
 
 /** Order dituju lewat mejanya (dibuat otomatis saat item pertama) atau lewat id (take away). */
@@ -59,6 +60,8 @@ async function createOrder(
     roundingTotal: 0,
     grandTotal: 0,
     billPrintedAt: null,
+    kitchenSent: [],
+    kitchenPrintedAt: null,
     createdAt: now,
     updatedAt: now,
     paidAt: null,
@@ -143,6 +146,25 @@ export const markBillGiven = (ref: OrderRef) =>
     { action: 'print_bill', detail: String(order.grandTotal) },
   ]);
 
+/**
+ * Catat tagihan yang baru tercetak. Status menunggu bayar hanya berlaku bila isi order belum
+ * berubah sejak tagihan itu disusun.
+ */
+export const markBillPrinted = ({ id, updatedAt, grandTotal }: Order) =>
+  db.transaction('rw', TX_TABLES, async () => {
+    const order = await findOpenOrder({ orderId: id });
+    if (!order) return;
+    if (order.updatedAt === updatedAt) await db.orders.update(id, { billPrintedAt: Date.now() });
+    await addLog(id, { action: 'print_bill', detail: String(grandTotal) });
+  });
+
+/** Catat apa yang sekarang dipegang dapur. Dipanggil hanya setelah tiketnya benar-benar terkirim. */
+export const markKitchenPrinted = (orderId: number, kitchenSent: KitchenItem[], detail: string) =>
+  db.transaction('rw', TX_TABLES, async () => {
+    await db.orders.update(orderId, { kitchenSent, kitchenPrintedAt: Date.now() });
+    await addLog(orderId, { action: 'print_kitchen', detail });
+  });
+
 export const createTakeAway = (customerName: string) =>
   db.transaction('rw', TX_TABLES, () =>
     createOrder({
@@ -191,6 +213,9 @@ export async function mergeOrder(sourceId: number, targetTableId: number) {
         ...target,
         items: mergeLines(target.items, source.items),
         guestCount: guests || null,
+        // Dapur sudah memegang tiket kedua meja; jangan dicetak ulang.
+        kitchenSent: combineKitchen([...target.kitchenSent, ...source.kitchenSent]),
+        kitchenPrintedAt: target.kitchenPrintedAt ?? source.kitchenPrintedAt,
         billPrintedAt: null,
         updatedAt: now,
       }),
@@ -199,6 +224,7 @@ export async function mergeOrder(sourceId: number, targetTableId: number) {
       await reprice({
         ...source,
         items: [],
+        kitchenSent: [],
         status: 'void',
         billPrintedAt: null,
         updatedAt: now,
@@ -231,13 +257,19 @@ export async function voidOrder(orderId: number, reason: string) {
 
 /**
  * Buang order terbuka yang tidak berisi apa pun (semua item dihapus lagi), supaya mejanya kembali
- * kosong. Order yang sudah diberi nama pelanggan atau jumlah tamu dianggap sengaja dibuka.
+ * kosong. Order yang pembatalannya belum dicetak ke dapur tetap disimpan, dan yang sudah diberi nama pelanggan atau jumlah tamu dianggap sengaja dibuka.
  */
 export async function discardEmptyOrders() {
   await db.transaction('rw', TX_TABLES, async () => {
     const open = await db.orders.where('status').equals('open').toArray();
     const empty = open
-      .filter((o) => o.items.length === 0 && o.guestCount === null && !o.customerName)
+      .filter(
+        (o) =>
+          o.items.length === 0 &&
+          o.kitchenSent.length === 0 &&
+          o.guestCount === null &&
+          !o.customerName,
+      )
       .map((o) => o.id);
     if (empty.length === 0) return;
     await db.orderLogs.where('orderId').anyOf(empty).delete();

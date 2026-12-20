@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowRightLeft, Combine, Trash2, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRightLeft, Combine, Printer, Trash2, Users, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   BottomSheet,
@@ -12,6 +12,7 @@ import {
   Stepper,
 } from '@/components/ui';
 import { db, type DiningTable, type Order } from '@/db';
+import { printKitchen } from '@/features/printer/printJobs';
 import { loadAreasWithTables } from '@/features/tables/tablesRepo';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
@@ -30,6 +31,8 @@ interface Props {
   /** Order ini sekarang ada di meja lain. */
   onMoved: (table: DiningTable) => void;
   onVoided: () => void;
+  /** Buka pratinjau tiket dapur berisi semua item. */
+  onReprint: () => void;
 }
 
 /** Semua aksi dari menu titik tiga. Isinya berganti di sheet yang sama, tidak bertumpuk. */
@@ -47,7 +50,7 @@ export function OrderActions(props: Props) {
   );
 }
 
-function ActionList({ order, onView }: Props) {
+function ActionList({ order, onView, onReprint }: Props) {
   const isTable = order ? order.type === 'dine_in' : true;
   return (
     <ul className="-mx-5 divide-y divide-line">
@@ -64,6 +67,9 @@ function ActionList({ order, onView }: Props) {
           </Action>
         </>
       )}
+      <Action icon={Printer} disabled={!order?.items.length} onClick={onReprint}>
+        Cetak ulang semua ke dapur
+      </Action>
       <Action icon={Trash2} danger disabled={!order} onClick={() => onView('void')}>
         Batalkan order
       </Action>
@@ -234,6 +240,8 @@ function VoidSheet({ order, onClose, onVoided }: Props & { order: Order }) {
       onClose={onClose}
       onSave={async () => {
         await voidOrder(order.id, reason);
+        // Dapur sudah memegang tiketnya, jadi harus diberi tahu.
+        if (order.kitchenSent.length > 0) printKitchen(order);
         showToast('Order dibatalkan');
         onVoided();
       }}

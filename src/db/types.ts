@@ -73,8 +73,15 @@ export interface OrderLine {
   note: string;
   isManual: boolean;
   printTarget: PrintTarget;
-  kitchenPrintedQty: number;
   lineDiscount: Discount | null;
+}
+
+/** Item dari sudut pandang dapur/bar: tanpa harga. */
+export interface KitchenItem {
+  name: string;
+  note: string;
+  printTarget: PrintTarget;
+  qty: number;
 }
 
 export interface Order {
@@ -103,6 +110,13 @@ export interface Order {
   roundingTotal: number;
   grandTotal: number;
   billPrintedAt: number | null;
+  /**
+   * Yang sudah tercetak di dapur. Selisihnya dengan items menjadi tiket berikutnya, jadi item yang
+   * dihapus setelah dicetak tetap bisa diberitakan sebagai batal.
+   */
+  kitchenSent: KitchenItem[];
+  /** Waktu tiket dapur terakhir; null = belum pernah dicetak. */
+  kitchenPrintedAt: number | null;
   createdAt: number;
   updatedAt: number;
   paidAt: number | null;
@@ -140,6 +154,17 @@ export interface OrderLog {
   at: number;
 }
 
+export interface PrinterChannel {
+  serviceUuid: string;
+  characteristicUuid: string;
+}
+
+export interface PrinterDevice {
+  id: string;
+  name: string;
+  channel: PrinterChannel | null;
+}
+
 /** Semua kunci pengaturan beserta tipenya. */
 export interface SettingsMap {
   storeName: string;
@@ -161,6 +186,16 @@ export interface SettingsMap {
   splitOrderTickets: boolean;
   qrisImage: Blob | null;
   notePresets: string[];
+  /** Printer terakhir beserta jalur tulisnya. */
+  printerDevice: PrinterDevice | null;
+  /** UUID layanan BLE tambahan, di luar daftar bawaan. */
+  printerServices: string[];
+  receiptCopies: number;
+  autoCut: boolean;
+  /** Baris kosong di akhir cetakan supaya kertas bisa disobek. */
+  feedLines: number;
+  /** Cetak tiket dapur otomatis beberapa detik setelah item berubah. */
+  autoPrintKitchen: boolean;
 }
 
 export type SettingKey = keyof SettingsMap;

@@ -47,15 +47,14 @@ export const MORE_SECTIONS: MoreSection[] = [
   {
     path: 'toko',
     title: 'Pengaturan toko',
-    description: 'Struk, pajak, service, tiket pesanan, QRIS.',
+    description: 'Info struk, pajak, service, preset catatan, QRIS.',
     icon: Store,
   },
   {
     path: 'printer',
     title: 'Printer',
-    description: 'Sambungkan printer Bluetooth dan ukuran kertas.',
+    description: 'Sambungkan printer, ukuran kertas, tiket dapur.',
     icon: Printer,
-    placeholder: true,
   },
   {
     path: 'data',

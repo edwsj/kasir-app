@@ -18,3 +18,11 @@ export function useToday(): string {
   }, []);
   return today;
 }
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** Epoch ms → "20/12/2026 16:05" menurut jam perangkat. */
+export function formatDateTime(at: number): string {
+  const d = new Date(at);
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}

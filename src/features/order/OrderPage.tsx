@@ -5,6 +5,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Page } from '@/components/layout/Page';
 import { EmptyState, showToast } from '@/components/ui';
 import { db, type MenuItem, type OrderLine } from '@/db';
+import { PrinterStatusButton } from '@/features/printer/PrinterStatusButton';
+import { useAutoPrintKitchen } from '@/features/printer/useAutoPrintKitchen';
 import { loadCatalog } from '@/features/settings/menu/menuRepo';
 import { runAfterClose } from '@/lib/backStack';
 import { errorMessage } from '@/lib/errors';
@@ -12,6 +14,7 @@ import { formatRupiah } from '@/lib/format';
 import { vibrate } from '@/lib/haptics';
 import { useSetting } from '@/lib/useSetting';
 import { CartSheet } from './CartSheet';
+import { countChanges, kitchenChanges } from './kitchen';
 import { ManualItemSheet } from './ManualItemSheet';
 import { MenuPicker } from './MenuPicker';
 import { OrderActions, type ActionView } from './OrderActions';
@@ -30,7 +33,7 @@ export function OrderPage() {
 }
 
 type Sheet =
-  | { kind: 'cart'; noteLine?: OrderLine }
+  | { kind: 'cart'; noteLine?: OrderLine; reprint?: boolean }
   | { kind: 'manual' }
   | { kind: 'actions'; view: ActionView };
 
@@ -85,6 +88,8 @@ function OrderScreen({ orderRef }: { orderRef: OrderRef }) {
     [lines],
   );
 
+  useAutoPrintKitchen(order, sheet !== null);
+
   const leave = () => {
     close();
     runAfterClose(() => (key === 'default' ? navigate('/meja', { replace: true }) : navigate(-1)));
@@ -105,6 +110,7 @@ function OrderScreen({ orderRef }: { orderRef: OrderRef }) {
 
   const title = data.table?.name ?? (order?.customerName || 'Take Away');
   const count = countItems(lines);
+  const toKitchen = order ? countChanges(kitchenChanges(lines, order.kitchenSent)) : 0;
   const subtitle = [
     order?.orderNo ?? 'Order baru',
     order?.guestCount && `${order.guestCount} tamu`,
@@ -121,14 +127,17 @@ function OrderScreen({ orderRef }: { orderRef: OrderRef }) {
         backTo="/meja"
         plain
         actions={
-          <button
-            type="button"
-            aria-label="Aksi order"
-            onClick={() => setSheet({ kind: 'actions', view: 'menu' })}
-            className="grid size-12 place-items-center rounded-full"
-          >
-            <EllipsisVertical className="size-6" aria-hidden />
-          </button>
+          <>
+            <PrinterStatusButton />
+            <button
+              type="button"
+              aria-label="Aksi order"
+              onClick={() => setSheet({ kind: 'actions', view: 'menu' })}
+              className="grid size-12 place-items-center rounded-full"
+            >
+              <EllipsisVertical className="size-6" aria-hidden />
+            </button>
+          </>
         }
       >
         <MenuPicker
@@ -140,7 +149,7 @@ function OrderScreen({ orderRef }: { orderRef: OrderRef }) {
         />
       </Page>
 
-      {count > 0 && order && (
+      {order && (count > 0 || toKitchen > 0) && (
         <div className="shrink-0 bg-surface px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
@@ -167,6 +176,7 @@ function OrderScreen({ orderRef }: { orderRef: OrderRef }) {
           title={title}
           notePresets={notePresets}
           noteLine={sheet.noteLine}
+          reprint={sheet.reprint}
           onClose={close}
         />
       )}
@@ -182,6 +192,7 @@ function OrderScreen({ orderRef }: { orderRef: OrderRef }) {
             close();
             runAfterClose(() => navigate(`/meja/${table.id}`, { replace: true }));
           }}
+          onReprint={() => setSheet({ kind: 'cart', reprint: true })}
           onVoided={leave}
         />
       )}

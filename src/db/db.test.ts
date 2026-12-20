@@ -68,6 +68,19 @@ describe('database', () => {
     expect(await upgrade(['Asin'])).toEqual(['Asin']);
   });
 
+  it('versi 3 → 4: catatan cetak dapur pindah ke order, isi order tetap', async () => {
+    await db.delete();
+    const old = new Dexie('test');
+    old.version(3).stores({ settings: 'key', menuItems: '++id', orders: '++id' });
+    const line = { lineId: 'a', name: 'Nasi', qty: 2 };
+    await old.table('orders').add({ items: [{ ...line, kitchenPrintedQty: 0 }] });
+    old.close();
+    db = new KasirDB('test');
+    expect(await db.orders.toArray()).toEqual([
+      { id: 1, items: [line], kitchenSent: [], kitchenPrintedAt: null },
+    ]);
+  });
+
   it('melanjutkan id otomatis setelah data awal', async () => {
     const id = await db.areas.add({ name: 'VIP', sortOrder: 3 });
     expect(id).toBe(3);

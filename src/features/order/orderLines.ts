@@ -28,15 +28,7 @@ const lineKey = (l: OrderLine) =>
 function putLine(lines: OrderLine[], line: OrderLine): OrderLine[] {
   const index = lines.findIndex((l) => lineKey(l) === lineKey(line));
   if (index < 0) return [...lines, line];
-  return lines.map((l, i) =>
-    i === index
-      ? {
-          ...l,
-          qty: l.qty + line.qty,
-          kitchenPrintedQty: l.kitchenPrintedQty + line.kitchenPrintedQty,
-        }
-      : l,
-  );
+  return lines.map((l, i) => (i === index ? { ...l, qty: l.qty + line.qty } : l));
 }
 
 export function addItem(lines: OrderLine[], item: NewItem): OrderLine[] {
@@ -46,7 +38,6 @@ export function addItem(lines: OrderLine[], item: NewItem): OrderLine[] {
     name: cleanText(item.name),
     note: cleanText(item.note),
     isManual: item.menuItemId === null,
-    kitchenPrintedQty: 0,
     lineDiscount: null,
   });
 }
@@ -75,8 +66,7 @@ export function setNote(
 
   if (portions !== undefined && portions < line.qty) {
     const rest = line.qty - portions;
-    const restPrinted = Math.min(line.kitchenPrintedQty, rest);
-    const kept = { ...line, qty: rest, kitchenPrintedQty: restPrinted };
+    const kept = { ...line, qty: rest };
     return putLine(
       lines.map((l) => (l === line ? kept : l)),
       {
@@ -84,7 +74,6 @@ export function setNote(
         lineId: crypto.randomUUID(),
         note: clean,
         qty: portions,
-        kitchenPrintedQty: line.kitchenPrintedQty - restPrinted,
       },
     );
   }
