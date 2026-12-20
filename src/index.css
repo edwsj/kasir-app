@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --sunken: #eae8e1;
+  --line: #d9d6cc;
+  --ink: #1b1f23;
+  --muted: #5d636a;
+  --primary: #0f766e;
+  --on-primary: #ffffff;
+  --primary-soft: #d5ebe7;
+  --danger: #b91c1c;
+  --on-danger: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161a;
+    --surface: #1c2227;
+    --sunken: #283037;
+    --line: #37414a;
+    --ink: #f1f3f4;
+    --muted: #a5afb8;
+    --primary: #2dd4bf;
+    --on-primary: #06201d;
+    --primary-soft: #143f3b;
+    --danger: #f87171;
+    --on-danger: #2a0606;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --animate-sheet: sheet-in 180ms ease-out;
+  --animate-fade: fade-in 150ms ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

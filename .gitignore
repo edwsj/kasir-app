@@ -1,0 +1,11 @@
+node_modules
+dist
+dev-dist
+coverage
+*.tsbuildinfo
+*.local
+.env
+.DS_Store
+
+# Data toko yang sebenarnya (menu, harga); jangan ikut ke repo publik
+data-lokal/

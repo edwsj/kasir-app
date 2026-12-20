@@ -1,0 +1,42 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { KasirDB } from './db';
+
+describe('database', () => {
+  let db: KasirDB;
+
+  beforeEach(() => {
+    db = new KasirDB('test');
+  });
+  afterEach(() => db.delete());
+
+  it('mengisi data awal saat pertama kali dibuat', async () => {
+    expect(await db.areas.count()).toBe(2);
+    expect(await db.diningTables.count()).toBe(8);
+    expect(await db.categories.count()).toBe(3);
+    expect(await db.subcategories.count()).toBe(6);
+    expect(await db.menuItems.count()).toBe(15);
+  });
+
+  it('menu awal punya kode unik, harga integer, dan relasi yang benar', async () => {
+    const items = await db.menuItems.toArray();
+    const subs = new Map((await db.subcategories.toArray()).map((s) => [s.id, s]));
+    expect(new Set(items.map((i) => i.code)).size).toBe(items.length);
+    for (const item of items) {
+      expect(Number.isInteger(item.price) && item.price > 0).toBe(true);
+      expect(subs.get(item.subcategoryId ?? -1)?.categoryId).toBe(item.categoryId);
+    }
+  });
+
+  it('tidak mengisi ulang data yang sudah dihapus pengguna', async () => {
+    await db.menuItems.clear();
+    db.close();
+    db = new KasirDB('test');
+    expect(await db.menuItems.count()).toBe(0);
+  });
+
+  it('melanjutkan id otomatis setelah data awal', async () => {
+    const id = await db.areas.add({ name: 'VIP', sortOrder: 3 });
+    expect(id).toBe(3);
+  });
+});

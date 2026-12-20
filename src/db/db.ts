@@ -1,0 +1,51 @@
+import Dexie, { type EntityTable } from 'dexie';
+import { seedDatabase } from './seed';
+import type {
+  Area,
+  Category,
+  DiningTable,
+  MenuItem,
+  Order,
+  OrderLog,
+  Payment,
+  SettingRow,
+  Subcategory,
+} from './types';
+
+export class KasirDB extends Dexie {
+  settings!: EntityTable<SettingRow, 'key'>;
+  areas!: EntityTable<Area, 'id'>;
+  /** Tabel "tables" di skema; `Dexie.tables` sudah dipakai Dexie sendiri. */
+  diningTables!: EntityTable<DiningTable, 'id'>;
+  categories!: EntityTable<Category, 'id'>;
+  subcategories!: EntityTable<Subcategory, 'id'>;
+  menuItems!: EntityTable<MenuItem, 'id'>;
+  orders!: EntityTable<Order, 'id'>;
+  payments!: EntityTable<Payment, 'id'>;
+  orderLogs!: EntityTable<OrderLog, 'id'>;
+
+  constructor(name = 'kasir-fnb') {
+    super(name);
+
+    // Hanya kolom yang di-index yang ditulis di sini. Boolean (active, isFavorite) tidak bisa
+    // di-index oleh IndexedDB, jadi disaring di memori. Perubahan skema = tambah version baru,
+    // jangan mengubah version yang sudah dirilis.
+    this.version(1).stores({
+      settings: 'key',
+      areas: '++id, sortOrder',
+      diningTables: '++id, areaId, sortOrder',
+      categories: '++id, sortOrder',
+      subcategories: '++id, categoryId, sortOrder',
+      menuItems: '++id, code, categoryId, subcategoryId, sortOrder',
+      orders: '++id, &orderNo, status, tableId, createdAt, paidAt, [status+tableId]',
+      payments: '++id, orderId, paidAt',
+      orderLogs: '++id, orderId, at',
+    });
+
+    // "populate" hanya jalan sekali, saat database pertama kali dibuat, dan ikut transaksi
+    // pembuatannya. Data yang kemudian dihapus pengguna tidak akan muncul lagi.
+    this.on('populate', (tx) => seedDatabase(tx));
+  }
+}
+
+export const db = new KasirDB();
