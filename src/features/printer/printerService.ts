@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { showToast } from '@/components/ui';
 import { getSettings, setSetting, type PrinterChannel, type PrinterDevice } from '@/db';
-import { PrinterError, type PrinterErrorCode } from './adapter';
+import { isNative } from '@/lib/platform';
+import { PrinterError, type ManagedPrinterAdapter, type PrinterErrorCode } from './adapter';
+import { NativeBluetoothAdapter } from './nativeBluetooth';
 import { createPrintQueue, type PrintJob, type QueueState } from './printQueue';
 import { WebBluetoothAdapter } from './webBluetooth';
 
@@ -22,7 +24,7 @@ interface PrinterState {
 }
 
 export const usePrinterStore = create<PrinterState>(() => ({
-  status: WebBluetoothAdapter.isSupported() ? 'none' : 'unsupported',
+  status: isNative || WebBluetoothAdapter.isSupported() ? 'none' : 'unsupported',
   device: null,
   channels: [],
   lastError: null,
@@ -36,10 +38,15 @@ export const canPrint = (status: PrinterStatus) => status !== 'unsupported' && s
 
 const RECONNECT_DELAYS = [1_000, 4_000, 15_000];
 
-const adapter = new WebBluetoothAdapter(() => {
+function onDisconnect() {
   set({ status: 'disconnected', channels: [] });
   void reconnectQuietly();
-});
+}
+
+// Web Bluetooth tidak ada di WebView, dan Bluetooth Classic tidak ada di browser.
+const native = isNative ? new NativeBluetoothAdapter(onDisconnect) : null;
+const web = new WebBluetoothAdapter(onDisconnect);
+const adapter: ManagedPrinterAdapter = native ?? web;
 
 let connecting: Promise<void> | null = null;
 
@@ -105,10 +112,11 @@ export const clearPrintQueue = () => queue.clear();
 
 /** Dipanggil sekali saat aplikasi mulai. */
 export async function initPrinter() {
-  if (!WebBluetoothAdapter.isSupported()) return;
+  if (usePrinterStore.getState().status === 'unsupported') return;
   const { printerDevice, printerServices } = await getSettings();
   adapter.config = { saved: printerDevice, extraServices: printerServices };
-  if (!printerDevice) return;
+  // Di APK, printer yang dipilih dari browser harus dipilih ulang.
+  if (!printerDevice || (native && !printerDevice.transport)) return;
   set({ status: 'disconnected', device: printerDevice });
 
   const tryConnect = async () => {
@@ -120,10 +128,11 @@ export async function initPrinter() {
   await tryConnect();
 }
 
-/** Pilih printer dari jendela browser, lalu sambungkan. Panggil langsung dari ketukan. */
+/** PWA: pilih printer dari jendela browser, lalu sambungkan. Panggil langsung dari ketukan. */
 export async function choosePrinter(name?: string) {
+  if (native) throw new PrinterError('needs_choice', 'Pilih printer di Lainnya → Printer.');
   try {
-    await adapter.choose(name);
+    await web.choose(name);
   } catch (e) {
     if (e instanceof PrinterError && e.code !== 'cancelled') {
       set({ lastError: { code: e.code, message: e.message } });
@@ -131,6 +140,20 @@ export async function choosePrinter(name?: string) {
     throw e;
   }
   await connect();
+}
+
+/** APK: sambungkan ke printer dari daftar. Bila gagal, printer sebelumnya tetap yang dipakai. */
+export async function connectTo(device: PrinterDevice) {
+  if (!native) return;
+  await native.disconnect();
+  await connecting?.catch(() => {});
+  native.pick(device);
+  try {
+    await connect();
+  } catch (e) {
+    native.pick(null);
+    throw e;
+  }
 }
 
 /**

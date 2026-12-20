@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isNative } from './platform';
 
 interface DeviceState {
   /** null = belum diketahui / tidak didukung. */
@@ -29,6 +30,11 @@ export async function requestPersistentStorage() {
  * sentuhan atau saat mode hemat baterai; sentuhan berikutnya mencoba lagi.
  */
 export function keepScreenAwake() {
+  if (isNative) {
+    // MainActivity memasang FLAG_KEEP_SCREEN_ON, jadi tidak perlu Wake Lock.
+    useDeviceStore.setState({ wakeLockActive: true });
+    return;
+  }
   if (!('wakeLock' in navigator)) return;
   let sentinel: WakeLockSentinel | null = null;
   let pending = false;

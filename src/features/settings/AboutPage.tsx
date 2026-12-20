@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Page } from '@/components/layout/Page';
 import { db, SCHEMA_VERSION } from '@/db';
 import { useDeviceStore } from '@/lib/device';
+import { isNative } from '@/lib/platform';
 import { usePwaStore } from '@/lib/pwa';
 
 /** Status perangkat, supaya kesiapan offline bisa dicek langsung di HP. */
@@ -19,7 +20,11 @@ export function AboutPage() {
 
   const rows: [label: string, value: string][] = [
     ['Siap dipakai offline', offlineReady ? 'Ya' : 'Belum'],
-    ['Penyimpanan permanen', storagePersisted ? 'Aktif' : 'Belum diizinkan browser'],
+    ['Jenis', isNative ? 'APK Android' : 'Web (PWA)'],
+    [
+      'Penyimpanan permanen',
+      isNative ? 'Di dalam aplikasi' : storagePersisted ? 'Aktif' : 'Belum diizinkan browser',
+    ],
     ['Layar tetap menyala', wakeLockActive ? 'Aktif' : 'Tidak aktif'],
     ['Menu', counts ? `${counts.menu} menu, ${counts.categories} kategori` : ''],
     ['Meja', counts ? `${counts.tables} meja` : ''],

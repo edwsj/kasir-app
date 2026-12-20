@@ -1,92 +1,49 @@
 import type { PrinterChannel, PrinterDevice } from '@/db';
-import { PrinterError, type PrinterAdapter } from './adapter';
+import { PrinterError, type ManagedPrinterAdapter, type PrinterConfig } from './adapter';
+import {
+  CONNECT_TIMEOUT,
+  noChannel,
+  pickChannel,
+  PRINTER_SERVICES,
+  sendInChunks,
+  unreachable,
+  withTimeout,
+  type WritableChannel,
+} from './ble';
 
-/** Layanan BLE yang umum dipakai printer thermal. */
-export const PRINTER_SERVICES = [
-  '000018f0-0000-1000-8000-00805f9b34fb',
-  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
-  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
-  '0000ff00-0000-1000-8000-00805f9b34fb',
-  '0000ffe0-0000-1000-8000-00805f9b34fb',
-];
-
-/** Jalur tulis yang dikenal, didahulukan bila printer membuka beberapa sekaligus. */
-const KNOWN_CHARACTERISTICS = [
-  '00002af1-0000-1000-8000-00805f9b34fb',
-  'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f',
-  '49535343-8841-43f4-a8d4-ecbe34729bb3',
-  '0000ff02-0000-1000-8000-00805f9b34fb',
-  '0000ffe1-0000-1000-8000-00805f9b34fb',
-];
-
-const CHUNK = 128;
-const MIN_CHUNK = 20; // batas BLE 4.0 sebelum MTU dinegosiasikan
-const CHUNK_DELAY = 20;
-const CONNECT_TIMEOUT = 12_000;
-const WRITE_TIMEOUT = 5_000;
-
-/** "FF00" atau UUID lengkap → UUID lengkap huruf kecil; null bila tidak valid. */
-export function normalizeUuid(text: string): string | null {
-  const t = text.trim().toLowerCase().replace(/^0x/, '');
-  if (/^[0-9a-f]{4}$/.test(t)) return `0000${t}-0000-1000-8000-00805f9b34fb`;
-  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(t) ? t : null;
+interface WebChannel extends WritableChannel {
+  characteristic: BluetoothRemoteGATTCharacteristic;
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('timeout')), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
-const unreachable = () =>
-  new PrinterError(
-    'unreachable',
-    'Printer tidak menjawab. Pastikan menyala dan berada di dekat HP.',
-  );
-
-const channelOf = (c: BluetoothRemoteGATTCharacteristic): PrinterChannel => ({
-  serviceUuid: c.service.uuid,
-  characteristicUuid: c.uuid,
+const plainChannel = ({ serviceUuid, characteristicUuid }: PrinterChannel): PrinterChannel => ({
+  serviceUuid,
+  characteristicUuid,
 });
 
-export const sameChannel = (a: PrinterChannel | null, b: PrinterChannel | null) =>
-  a?.serviceUuid === b?.serviceUuid && a?.characteristicUuid === b?.characteristicUuid;
-
-export interface WebBluetoothConfig {
-  saved: PrinterDevice | null;
-  extraServices: string[];
-}
-
-export class WebBluetoothAdapter implements PrinterAdapter {
-  /** Diisi dari pengaturan sebelum dipakai. */
-  config: WebBluetoothConfig = { saved: null, extraServices: [] };
-  /** Semua jalur tulis di printer yang sedang tersambung. */
+/** Printer BLE dari browser (PWA). */
+export class WebBluetoothAdapter implements ManagedPrinterAdapter {
+  config: PrinterConfig = { saved: null, extraServices: [] };
   channels: PrinterChannel[] = [];
 
   private device: BluetoothDevice | null = null;
-  private characteristic: BluetoothRemoteGATTCharacteristic | null = null;
+  private channel: WebChannel | null = null;
 
   /** @param onDisconnect dipanggil saat sambungan putus tanpa diminta */
   constructor(private readonly onDisconnect: () => void = () => {}) {}
 
   static isSupported = () => typeof navigator !== 'undefined' && !!navigator.bluetooth;
 
-  /** Printer yang sedang dipakai, untuk disimpan di pengaturan. */
   get current(): PrinterDevice | null {
     if (!this.device) return null;
     return {
       id: this.device.id,
       name: this.device.name ?? 'Printer tanpa nama',
-      channel: this.characteristic && channelOf(this.characteristic),
+      channel: this.channel && plainChannel(this.channel),
     };
   }
 
   isConnected() {
-    return !!this.characteristic && !!this.device?.gatt?.connected;
+    return !!this.channel && !!this.device?.gatt?.connected;
   }
 
   /**
@@ -132,7 +89,7 @@ export class WebBluetoothAdapter implements PrinterAdapter {
     }
     const { device } = this;
     if (!device.gatt) throw noChannel();
-    let found: BluetoothRemoteGATTCharacteristic[];
+    let found: WebChannel[];
     try {
       const gatt = device.gatt;
       found = await withTimeout(
@@ -144,73 +101,54 @@ export class WebBluetoothAdapter implements PrinterAdapter {
       device.gatt.disconnect();
       throw unreachable();
     }
-    this.channels = found.map(channelOf);
-    const preferred = this.config.saved?.id === device.id ? this.config.saved.channel : null;
-    const best =
-      found.find((c) => preferred && sameChannel(channelOf(c), preferred)) ??
-      [...found].sort((a, b) => score(b) - score(a))[0];
+    this.channels = found.map(plainChannel);
+    const { saved } = this.config;
+    const best = pickChannel(found, saved?.id === device.id ? saved.channel : null);
     if (!best) {
       device.gatt.disconnect();
       throw noChannel();
     }
-    this.characteristic = best;
+    this.channel = best;
   }
 
   async disconnect() {
-    this.characteristic = null;
+    this.channel = null;
     this.channels = [];
     this.device?.gatt?.disconnect();
   }
 
-  /** Lupakan printer ini; berikutnya harus dipilih lagi. */
   forget() {
     this.device = null;
   }
 
-  /** Kirim dalam potongan kecil; memori printer murah hanya beberapa ratus byte. */
   async write(bytes: Uint8Array) {
-    let size = CHUNK;
-    for (let at = 0; at < bytes.length;) {
-      const target = this.characteristic;
-      if (!target || !this.isConnected()) throw unreachable();
-      const chunk = new Uint8Array(bytes.slice(at, at + size));
-      try {
-        await withTimeout(
-          target.properties.writeWithoutResponse
-            ? target.writeValueWithoutResponse(chunk)
-            : target.writeValueWithResponse(chunk),
-          WRITE_TIMEOUT,
-        );
-      } catch (e) {
-        // Masih tersambung: kemungkinan potongannya terlalu besar untuk printer ini.
-        if (this.isConnected() && size > MIN_CHUNK) {
-          size = Math.max(MIN_CHUNK, size >> 1);
-          continue;
-        }
-        console.warn('Printer gagal menerima data', e);
-        throw unreachable();
-      }
-      at += chunk.length;
-      if (at < bytes.length) await sleep(CHUNK_DELAY);
-    }
+    const { channel } = this;
+    if (!channel) throw unreachable();
+    await sendInChunks(bytes, {
+      isConnected: () => this.isConnected(),
+      send: (chunk) =>
+        channel.withoutResponse
+          ? channel.characteristic.writeValueWithoutResponse(chunk)
+          : channel.characteristic.writeValueWithResponse(chunk),
+    });
   }
 
   private useDevice(device: BluetoothDevice) {
     if (this.device === device) return;
     this.device = device;
-    this.characteristic = null;
+    this.channel = null;
     this.channels = [];
     device.addEventListener('gattserverdisconnected', () => {
       if (this.device !== device) return;
-      const wasReady = !!this.characteristic;
-      this.characteristic = null;
+      const wasReady = !!this.channel;
+      this.channel = null;
       if (wasReady) this.onDisconnect();
     });
   }
 }
 
 async function findWritable(server: BluetoothRemoteGATTServer) {
-  const found: BluetoothRemoteGATTCharacteristic[] = [];
+  const found: WebChannel[] = [];
   let services: BluetoothRemoteGATTService[];
   try {
     services = await server.getPrimaryServices();
@@ -221,18 +159,19 @@ async function findWritable(server: BluetoothRemoteGATTServer) {
   }
   for (const service of services) {
     const characteristics = await service.getCharacteristics().catch(() => []);
-    found.push(
-      ...characteristics.filter((c) => c.properties.write || c.properties.writeWithoutResponse),
-    );
+    for (const characteristic of characteristics) {
+      const { write, writeWithoutResponse } = characteristic.properties;
+      if (!write && !writeWithoutResponse) continue;
+      found.push({
+        serviceUuid: service.uuid,
+        characteristicUuid: characteristic.uuid,
+        withoutResponse: writeWithoutResponse,
+        characteristic,
+      });
+    }
   }
   return found;
 }
-
-const score = (c: BluetoothRemoteGATTCharacteristic) =>
-  (KNOWN_CHARACTERISTICS.includes(c.uuid) ? 2 : 0) + (c.properties.writeWithoutResponse ? 1 : 0);
-
-const noChannel = () =>
-  new PrinterError('no_channel', 'Perangkat ini tidak membuka jalur cetak Bluetooth BLE.');
 
 function chooserError(e: unknown): PrinterError {
   const { name = '', message = '' } = e instanceof Error ? e : {};

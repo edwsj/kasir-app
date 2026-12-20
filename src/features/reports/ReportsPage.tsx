@@ -4,10 +4,10 @@ import { useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { Page } from '@/components/layout/Page';
 import { Button, Chip, EmptyState, RangeChips } from '@/components/ui';
+import { saveCsv } from '@/features/data/saveCsv';
 import { PrintPreviewSheet } from '@/features/printer/PrintPreviewSheet';
 import { useToday } from '@/lib/date';
 import { describeRange, resolveRange, TODAY, type RangeChoice } from '@/lib/dateRange';
-import { downloadText } from '@/lib/download';
 import { formatNumber, formatRupiah } from '@/lib/format';
 import { ColumnChart, type Column } from './ColumnChart';
 import { byCount, loadReport, share, type NamedTally, type Report } from './report';
@@ -44,11 +44,7 @@ export function ReportsPage() {
               variant="secondary"
               className="flex-1 px-2!"
               onClick={() =>
-                downloadText(
-                  reportFilename(report.range),
-                  reportCsv(report),
-                  'text/csv;charset=utf-8',
-                )
+                void saveCsv(reportFilename(report.range), reportCsv(report), 'Laporan disimpan')
               }
             >
               <Download className="size-5" aria-hidden />

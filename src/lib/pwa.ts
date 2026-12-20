@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isNative } from './platform';
 
 interface PwaState {
   /** Service worker versi baru sudah aktif; halaman ini masih versi lama. */
@@ -20,6 +21,11 @@ const UPDATE_INTERVAL = 60 * 60 * 1000;
  * bundel. Jangan memakai React.lazy / import() tanpa meninjau ulang strategi ini.
  */
 export function registerServiceWorker() {
+  if (isNative) {
+    // Semua aset ada di dalam APK; service worker justru menahan versi lama setelah APK diperbarui.
+    usePwaStore.setState({ offlineReady: true });
+    return;
+  }
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const sw = navigator.serviceWorker;
 

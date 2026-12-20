@@ -4,10 +4,12 @@ import { App } from './app/App';
 import { initPrinter } from './features/printer/printerService';
 import './index.css';
 import { keepScreenAwake, requestPersistentStorage } from './lib/device';
+import { handleNativeBack } from './lib/nativeApp';
 import { registerServiceWorker } from './lib/pwa';
 import { showRestartMessage } from './lib/restart';
 
 registerServiceWorker();
+handleNativeBack();
 void requestPersistentStorage();
 keepScreenAwake();
 void initPrinter();

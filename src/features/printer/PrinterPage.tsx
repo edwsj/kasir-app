@@ -4,6 +4,9 @@ import { useId, useState, type ReactNode } from 'react';
 import { Page } from '@/components/layout/Page';
 import { Button, Chip, ChoiceGroup, Input, showToast, Stepper, Switch } from '@/components/ui';
 import { getSettings, setSetting, type SettingKey, type SettingsMap } from '@/db';
+import { isNative } from '@/lib/platform';
+import { normalizeUuid, PRINTER_SERVICES, sameChannel } from './ble';
+import { NativeConnection } from './NativeConnection';
 import {
   canPrint,
   choosePrinter,
@@ -19,7 +22,6 @@ import { printSample, printTest } from './printJobs';
 import { PrintPreviewSheet } from './PrintPreviewSheet';
 import { reportPrinterError } from './reportPrinterError';
 import { sampleDoc, SAMPLES, type Sample } from './samples';
-import { normalizeUuid, PRINTER_SERVICES, sameChannel } from './webBluetooth';
 
 const run = (action: Promise<unknown>, done?: string) =>
   void action.then(() => done && showToast(done)).catch(reportPrinterError);
@@ -73,7 +75,7 @@ const STATUS_TEXT: Record<PrinterStatus, string> = {
 };
 
 function ConnectionSection() {
-  const { status, device, lastError } = usePrinterStore();
+  const { status, device } = usePrinterStore();
   return (
     <Section title="Koneksi">
       <div role="status">
@@ -84,7 +86,16 @@ function ConnectionSection() {
           </p>
         )}
       </div>
+      {isNative ? <NativeConnection /> : <WebConnection />}
+    </Section>
+  );
+}
 
+/** PWA: printer dipilih dari jendela milik browser. */
+function WebConnection() {
+  const { status, device, lastError } = usePrinterStore();
+  return (
+    <>
       {(status === 'unsupported' || lastError) && <ConnectionHelp message={lastError?.message} />}
 
       {status !== 'unsupported' && (
@@ -112,7 +123,7 @@ function ConnectionSection() {
           </Button>
         </div>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -229,20 +240,7 @@ function SampleSection({ settings }: { settings: SettingsMap }) {
 
 function AdvancedSection({ settings }: { settings: SettingsMap }) {
   const { channels, device } = usePrinterStore();
-  const [text, setText] = useState('');
-  const [error, setError] = useState<string>();
-  const services = settings.printerServices;
-
-  const add = () => {
-    const uuid = normalizeUuid(text);
-    if (!uuid) setError('Isi 4 digit heksa (mis. FF00) atau UUID lengkap.');
-    else if ([...PRINTER_SERVICES, ...services].includes(uuid)) setError('UUID ini sudah ada.');
-    else {
-      setText('');
-      run(setExtraServices([...services, uuid]), 'Tersimpan. Cari printernya lagi.');
-    }
-  };
-
+  if (isNative && !device) return null;
   return (
     <details className="px-4 py-5">
       <summary className="min-h-12 content-center text-lg font-bold">Pengaturan lanjutan</summary>
@@ -261,51 +259,13 @@ function AdvancedSection({ settings }: { settings: SettingsMap }) {
             }))}
           />
         )}
-        <p className="text-muted">
-          Printer BLE tidak dikenali? Tambahkan UUID layanannya dari buku manual, lalu cari printer
-          lagi.
-        </p>
-        <ul className="space-y-2">
-          {services.map((uuid) => (
-            <li key={uuid} className="flex items-center justify-between rounded-xl bg-sunken pl-4">
-              <span className="min-w-0 font-mono text-sm break-all">{uuid}</span>
-              <button
-                type="button"
-                aria-label={`Hapus UUID ${uuid}`}
-                onClick={() => run(setExtraServices(services.filter((s) => s !== uuid)))}
-                className="grid size-12 shrink-0 place-items-center text-muted"
-              >
-                <X className="size-5" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            add();
-          }}
-        >
-          <Input
-            label="UUID layanan"
-            placeholder="FF00"
-            value={text}
-            error={error}
-            onChange={(e) => {
-              setText(e.target.value);
-              setError(undefined);
-            }}
-          />
-          <Button type="submit" variant="secondary" block disabled={!text.trim()}>
-            Tambah UUID
-          </Button>
-        </form>
+        {/* APK melihat semua layanan printer, jadi UUID-nya tidak perlu didaftarkan. */}
+        {!isNative && <ExtraServices services={settings.printerServices} />}
         {device && (
           <Button
             variant="ghost"
             block
-            className="text-danger"
+            className="text-danger!"
             onClick={() => run(forgetPrinter(), 'Printer dilupakan')}
           >
             Lupakan printer ini
@@ -313,5 +273,65 @@ function AdvancedSection({ settings }: { settings: SettingsMap }) {
         )}
       </div>
     </details>
+  );
+}
+
+function ExtraServices({ services }: { services: string[] }) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string>();
+
+  const add = () => {
+    const uuid = normalizeUuid(text);
+    if (!uuid) setError('Isi 4 digit heksa (mis. FF00) atau UUID lengkap.');
+    else if ([...PRINTER_SERVICES, ...services].includes(uuid)) setError('UUID ini sudah ada.');
+    else {
+      setText('');
+      run(setExtraServices([...services, uuid]), 'Tersimpan. Cari printernya lagi.');
+    }
+  };
+
+  return (
+    <>
+      <p className="text-muted">
+        Printer BLE tidak dikenali? Tambahkan UUID layanannya dari buku manual, lalu cari printer
+        lagi.
+      </p>
+      <ul className="space-y-2">
+        {services.map((uuid) => (
+          <li key={uuid} className="flex items-center justify-between rounded-xl bg-sunken pl-4">
+            <span className="min-w-0 font-mono text-sm break-all">{uuid}</span>
+            <button
+              type="button"
+              aria-label={`Hapus UUID ${uuid}`}
+              onClick={() => run(setExtraServices(services.filter((s) => s !== uuid)))}
+              className="grid size-12 shrink-0 place-items-center text-muted"
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <Input
+          label="UUID layanan"
+          placeholder="FF00"
+          value={text}
+          error={error}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(undefined);
+          }}
+        />
+        <Button type="submit" variant="secondary" block disabled={!text.trim()}>
+          Tambah UUID
+        </Button>
+      </form>
+    </>
   );
 }

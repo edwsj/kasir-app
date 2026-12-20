@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserError } from '@/lib/errors';
 import { FakePrinter } from './fakeBluetooth';
+import { normalizeUuid, PRINTER_SERVICES } from './ble';
 import { createPrintQueue, type PrintJob, type QueueState } from './printQueue';
-import { normalizeUuid, PRINTER_SERVICES, WebBluetoothAdapter } from './webBluetooth';
+import { WebBluetoothAdapter } from './webBluetooth';
 
 const [F18, , ISSC, FF00] = PRINTER_SERVICES as [string, string, string, string];
 const uuid = (short: string) => normalizeUuid(short)!;

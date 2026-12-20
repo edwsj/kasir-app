@@ -2,10 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Download, FileDown, FileUp } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Page } from '@/components/layout/Page';
-import { Button, showToast } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { loadCatalog, type Catalog } from '@/features/settings/menu/menuRepo';
 import { dateStamp } from '@/lib/date';
-import { downloadText } from '@/lib/download';
+import { acceptFiles } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { useBackLayer } from '@/lib/useBackLayer';
 import { ImportPreview } from './ImportPreview';
@@ -16,8 +16,7 @@ import {
   templateMenuCsv,
   type ParsedMenu,
 } from './menuCsv';
-
-const CSV_TYPE = 'text/csv;charset=utf-8';
+import { saveCsv } from './saveCsv';
 
 export function ImportExportPage() {
   const catalog = useLiveQuery(loadCatalog);
@@ -54,8 +53,11 @@ function StartPage({ catalog, onFile }: StartPageProps) {
 
   const exportMenu = () => {
     if (!catalog) return;
-    downloadText(`menu-${dateStamp()}.csv`, exportMenuCsv(catalog), CSV_TYPE);
-    showToast(`${catalog.menuItems.length} menu diekspor`);
+    void saveCsv(
+      `menu-${dateStamp()}.csv`,
+      exportMenuCsv(catalog),
+      `${catalog.menuItems.length} menu diekspor`,
+    );
   };
 
   return (
@@ -87,7 +89,9 @@ function StartPage({ catalog, onFile }: StartPageProps) {
           <Button
             variant="ghost"
             block
-            onClick={() => downloadText('template-menu.csv', templateMenuCsv(), CSV_TYPE)}
+            onClick={() =>
+              void saveCsv('template-menu.csv', templateMenuCsv(), 'Template disimpan')
+            }
           >
             <FileDown className="size-5" aria-hidden />
             Unduh template
@@ -109,7 +113,9 @@ function StartPage({ catalog, onFile }: StartPageProps) {
       <input
         ref={inputRef}
         type="file"
-        accept=".csv,.txt,text/csv,text/comma-separated-values,text/plain,application/csv,application/vnd.ms-excel"
+        accept={acceptFiles(
+          '.csv,.txt,text/csv,text/comma-separated-values,text/plain,application/csv,application/vnd.ms-excel',
+        )}
         hidden
         onChange={(e) => {
           void read(e.target.files?.[0]);

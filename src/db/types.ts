@@ -181,7 +181,10 @@ export interface PrinterChannel {
 export interface PrinterDevice {
   id: string;
   name: string;
+  /** Jalur tulis BLE; null untuk Bluetooth Classic. */
   channel: PrinterChannel | null;
+  /** Hanya diisi di APK. Di browser selalu BLE, dan `id`-nya buatan browser. */
+  transport?: 'classic' | 'ble';
 }
 
 /** Semua kunci pengaturan beserta tipenya. */

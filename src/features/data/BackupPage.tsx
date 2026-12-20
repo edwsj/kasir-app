@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Page } from '@/components/layout/Page';
 import { Button } from '@/components/ui';
+import { acceptFiles } from '@/lib/download';
 import { errorMessage } from '@/lib/errors';
 import { useBackLayer } from '@/lib/useBackLayer';
 import { prepareRestore, type PreparedRestore } from './backup';
@@ -77,7 +78,7 @@ export function BackupPage() {
       <input
         ref={inputRef}
         type="file"
-        accept=".json,.txt,application/json,text/plain"
+        accept={acceptFiles('.json,.txt,application/json,text/plain')}
         hidden
         onChange={(e) => {
           void read(e.target.files?.[0]);

@@ -1,0 +1,28 @@
+// Pengaturan build untuk semua modul, termasuk plugin Capacitor.
+
+buildscript {
+    // Dipakai juga oleh plugin bluetooth-le. 2.3 ke atas mengenal Java 25 bawaan Android Studio.
+    ext.kotlin_version = '2.3.21'
+
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+apply from: "variables.gradle"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}
