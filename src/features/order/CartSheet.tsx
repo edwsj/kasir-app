@@ -22,6 +22,7 @@ interface Props {
   noteLine?: OrderLine;
   /** Langsung buka pratinjau tiket dapur berisi semua item. */
   reprint?: boolean;
+  onPay: () => void;
   onClose: () => void;
 }
 
@@ -40,7 +41,6 @@ const draftOf = (line: OrderLine): NoteDraft => ({
 });
 
 const report = (e: unknown) => showToast(errorMessage(e), 'error');
-const paymentSoon = () => showToast('Pembayaran tersedia di fase berikutnya');
 
 export function CartSheet({
   orderRef,
@@ -49,6 +49,7 @@ export function CartSheet({
   notePresets,
   noteLine,
   reprint,
+  onPay,
   onClose,
 }: Props) {
   const [view, setView] = useState<View>(
@@ -183,12 +184,7 @@ export function CartSheet({
               >
                 Cetak Tagihan
               </Button>
-              <Button
-                size="lg"
-                className="px-1!"
-                disabled={lines.length === 0}
-                onClick={paymentSoon}
-              >
+              <Button size="lg" className="px-1!" disabled={lines.length === 0} onClick={onPay}>
                 Bayar
               </Button>
             </div>

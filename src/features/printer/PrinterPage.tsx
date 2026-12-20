@@ -165,6 +165,12 @@ function PaperSection({ settings }: { settings: SettingsMap }) {
         />
       </div>
       <Switch
+        label="Cetak struk otomatis"
+        description="Struk langsung tercetak begitu order lunas."
+        checked={settings.autoPrintReceipt}
+        onChange={(v) => set('autoPrintReceipt', v)}
+      />
+      <Switch
         label="Potong kertas otomatis"
         description="Hanya untuk printer yang punya pemotong."
         checked={settings.autoCut}

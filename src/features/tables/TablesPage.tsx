@@ -162,7 +162,8 @@ interface OrderCardProps {
 }
 
 function OrderCard({ name, order, now, onClick }: OrderCardProps) {
-  const billed = order.billPrintedAt !== null;
+  const partlyPaid = order.paidAmount > 0;
+  const billed = partlyPaid || order.billPrintedAt !== null;
   return (
     <button
       type="button"
@@ -171,7 +172,9 @@ function OrderCard({ name, order, now, onClick }: OrderCardProps) {
     >
       <span className="w-full">
         <span className="block truncate text-lg font-bold">{name}</span>
-        <span className="block text-sm">{billed ? 'Menunggu bayar' : 'Terisi'}</span>
+        <span className="block text-sm">
+          {partlyPaid ? 'Dibayar sebagian' : billed ? 'Menunggu bayar' : 'Terisi'}
+        </span>
       </span>
       <span className="w-full">
         <span className="block text-xl font-bold tabular-nums">

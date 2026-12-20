@@ -1,10 +1,26 @@
-import { db, getPricingSettings, type KitchenItem, type Order, type OrderAction } from '@/db';
+import {
+  db,
+  getPricingSettings,
+  type Discount,
+  type KitchenItem,
+  type Order,
+  type OrderAction,
+} from '@/db';
 import { calcTotals } from '@/lib/calc';
 import { dateStamp } from '@/lib/date';
 import { UserError } from '@/lib/errors';
+import { formatRupiah } from '@/lib/format';
 import { cleanText } from '@/lib/text';
 import { combineKitchen } from './kitchen';
-import { addItem, changeQty, countItems, mergeLines, setNote, type NewItem } from './orderLines';
+import {
+  addItem,
+  changeQty,
+  countItems,
+  mergeLines,
+  setLineDiscount,
+  setNote,
+  type NewItem,
+} from './orderLines';
 
 /** Order dituju lewat mejanya (dibuat otomatis saat item pertama) atau lewat id (take away). */
 export type OrderRef = { tableId: number } | { orderId: number };
@@ -62,6 +78,8 @@ async function createOrder(
     billPrintedAt: null,
     kitchenSent: [],
     kitchenPrintedAt: null,
+    paidAmount: 0,
+    split: null,
     createdAt: now,
     updatedAt: now,
     paidAt: null,
@@ -75,8 +93,16 @@ async function createOrder(
 
 /** Hitung ulang total memakai tarif yang berlaku sekarang. */
 async function reprice(order: Order): Promise<Order> {
+  if (order.paidAmount > 0) return order; // sebagian sudah dibayar dengan total ini
   const priced = { ...order, ...(await getPricingSettings()) };
   return { ...priced, ...calcTotals(priced) };
+}
+
+/** Total tidak boleh berubah setelah ada bagian yang dibayar. */
+function assertUnpaid(...orders: Order[]) {
+  if (orders.some((o) => o.paidAmount > 0)) {
+    throw new UserError('Sebagian sudah dibayar. Batalkan pembayarannya dulu di halaman Bayar.');
+  }
 }
 
 /**
@@ -98,16 +124,34 @@ async function mutate(ref: OrderRef, change: (order: Order) => [Partial<Order>, 
       });
     }
     const [patch, log] = change(order);
+    const repriced = 'discount' in patch || (patch.items && patch.items !== order.items);
+    if (repriced) assertUnpaid(order);
     // Isi berubah setelah tagihan diberikan: tagihannya tidak berlaku lagi.
-    const billPrintedAt =
-      patch.billPrintedAt ??
-      (patch.items && patch.items !== order.items ? null : order.billPrintedAt);
+    const billPrintedAt = patch.billPrintedAt ?? (repriced ? null : order.billPrintedAt);
     const next = await reprice({ ...order, ...patch, billPrintedAt, updatedAt: Date.now() });
     await db.orders.put(next);
     if (log) await addLog(next.id, log);
     return next;
   });
 }
+
+const describeDiscount = (name: string, discount: Discount | null) => {
+  if (!discount) return `${name}: dihapus`;
+  const value = discount.type === 'percent' ? `${discount.value}%` : formatRupiah(discount.value);
+  return `${name}: ${value}${discount.reason ? ` (${discount.reason})` : ''}`;
+};
+
+/** Diskon total, atau diskon satu baris bila `lineId` diisi. null menghapus diskon. */
+export const setDiscount = (ref: OrderRef, discount: Discount | null, lineId?: string) =>
+  mutate(ref, (order) => {
+    const clean = discount && discount.value > 0 ? discount : null;
+    const line = order.items.find((l) => l.lineId === lineId);
+    if (lineId && !line) throw new UserError('Item ini sudah tidak ada.');
+    return [
+      line ? { items: setLineDiscount(order.items, line.lineId, clean) } : { discount: clean },
+      { action: 'discount', detail: describeDiscount(line?.name ?? 'Total', clean) },
+    ];
+  });
 
 const describe = (name: string, qty: number, note = '') =>
   `${name} ×${qty}${note ? ` (${note})` : ''}`;
@@ -205,6 +249,7 @@ export async function mergeOrder(sourceId: number, targetTableId: number) {
     const target = await openOrderOfTable(targetTableId);
     if (!source || !target) throw new UserError('Meja tujuan sudah kosong. Pilih meja lain.');
     if (source.id === target.id) throw new UserError('Pilih meja yang berbeda.');
+    assertUnpaid(source, target);
 
     const now = Date.now();
     const guests = (source.guestCount ?? 0) + (target.guestCount ?? 0);
@@ -244,6 +289,7 @@ export async function voidOrder(orderId: number, reason: string) {
   await db.transaction('rw', TX_TABLES, async () => {
     const order = await findOpenOrder({ orderId });
     if (!order) throw new UserError('Order ini sudah ditutup.');
+    assertUnpaid(order);
     const now = Date.now();
     await db.orders.update(orderId, {
       status: 'void',

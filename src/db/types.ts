@@ -60,6 +60,8 @@ export interface MenuItem {
 export interface Discount {
   type: 'percent' | 'amount';
   value: number;
+  /** Alasan, opsional. */
+  reason?: string;
 }
 
 export interface OrderLine {
@@ -83,6 +85,15 @@ export interface KitchenItem {
   printTarget: PrintTarget;
   qty: number;
 }
+
+/** Sejumlah porsi dari satu baris order. */
+export interface LinePortion {
+  lineId: string;
+  qty: number;
+}
+
+/** Cara tagihan dibagi; ditetapkan saat bagian pertama dibayar. */
+export type OrderSplit = { mode: 'equal'; parts: number } | { mode: 'items' };
 
 export interface Order {
   id: number;
@@ -117,6 +128,9 @@ export interface Order {
   kitchenSent: KitchenItem[];
   /** Waktu tiket dapur terakhir; null = belum pernah dicetak. */
   kitchenPrintedAt: number | null;
+  /** Jumlah pembayaran yang sudah masuk. Di atas 0 = isi dan diskon terkunci. */
+  paidAmount: number;
+  split: OrderSplit | null;
   createdAt: number;
   updatedAt: number;
   paidAt: number | null;
@@ -132,6 +146,8 @@ export interface Payment {
   cashReceived: number | null;
   change: number;
   splitLabel: string;
+  /** Split per item: porsi yang dibayar di sini. null = bukan split per item. */
+  portions: LinePortion[] | null;
   paidAt: number;
 }
 
@@ -143,7 +159,9 @@ export type OrderAction =
   | 'merge'
   | 'print_kitchen'
   | 'print_bill'
+  | 'discount'
   | 'pay'
+  | 'cancel_pay'
   | 'void';
 
 export interface OrderLog {
@@ -191,6 +209,8 @@ export interface SettingsMap {
   /** UUID layanan BLE tambahan, di luar daftar bawaan. */
   printerServices: string[];
   receiptCopies: number;
+  /** Cetak struk sendiri begitu order lunas. */
+  autoPrintReceipt: boolean;
   autoCut: boolean;
   /** Baris kosong di akhir cetakan supaya kertas bisa disobek. */
   feedLines: number;

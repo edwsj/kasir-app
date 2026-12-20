@@ -1,3 +1,4 @@
+export { BlobImage } from './BlobImage';
 export { BottomSheet } from './BottomSheet';
 export { Button } from './Button';
 export { Chip } from './Chip';

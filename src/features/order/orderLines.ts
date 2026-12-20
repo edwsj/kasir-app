@@ -1,4 +1,4 @@
-import type { OrderLine, PrintTarget } from '@/db';
+import type { Discount, OrderLine, PrintTarget } from '@/db';
 import { cleanText } from '@/lib/text';
 
 export interface NewItem {
@@ -26,7 +26,11 @@ const lineKey = (l: OrderLine) =>
 
 /** Satukan `line` ke baris yang sama bila ada, kalau tidak tambahkan di akhir. */
 function putLine(lines: OrderLine[], line: OrderLine): OrderLine[] {
-  const index = lines.findIndex((l) => lineKey(l) === lineKey(line));
+  // Diskon nominal berlaku untuk satu baris; menyatukan dua baris akan menghilangkan salah satunya.
+  const index =
+    line.lineDiscount?.type === 'amount'
+      ? -1
+      : lines.findIndex((l) => lineKey(l) === lineKey(line));
   if (index < 0) return [...lines, line];
   return lines.map((l, i) => (i === index ? { ...l, qty: l.qty + line.qty } : l));
 }
@@ -74,6 +78,8 @@ export function setNote(
         lineId: crypto.randomUUID(),
         note: clean,
         qty: portions,
+        // Diskon nominal tinggal di baris asal, jangan sampai terhitung dua kali.
+        lineDiscount: line.lineDiscount?.type === 'amount' ? null : line.lineDiscount,
       },
     );
   }
@@ -84,6 +90,9 @@ export function setNote(
     ? putLine(others, changed)
     : lines.map((l) => (l === line ? changed : l));
 }
+
+export const setLineDiscount = (lines: OrderLine[], lineId: string, discount: Discount | null) =>
+  lines.map((l) => (l.lineId === lineId ? { ...l, lineDiscount: discount } : l));
 
 export const mergeLines = (target: OrderLine[], source: OrderLine[]) =>
   source.reduce(putLine, target);

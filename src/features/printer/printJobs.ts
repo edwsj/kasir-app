@@ -73,21 +73,26 @@ export function printBill(order: Order) {
   });
 }
 
+async function buildReceipt(orderId: number) {
+  const [order, payments, settings] = await Promise.all([
+    db.orders.get(orderId),
+    db.payments.where('orderId').equals(orderId).toArray(),
+    getSettings(),
+  ]);
+  if (order?.status !== 'paid') return null;
+  return { doc: receiptDoc(order, payments, settings), copies: settings.receiptCopies };
+}
+
+export const loadReceiptDoc = async (orderId: number) => (await buildReceipt(orderId))?.doc ?? null;
+
 /** Struk lunas, sebanyak jumlah salinan di pengaturan. Dipanggil setelah pembayaran. */
 export function printReceipt({ id: orderId, ...order }: Order) {
   addPrintJob({
     key: `receipt:${orderId}`,
     label: `Struk ${placeOf(order)}`,
     build: async () => {
-      const [paid, payments, settings] = await Promise.all([
-        db.orders.get(orderId),
-        db.payments.where('orderId').equals(orderId).toArray(),
-        getSettings(),
-      ]);
-      if (paid?.status !== 'paid') return null;
-      return {
-        bytes: repeat(receiptDoc(paid, payments, settings).build(), settings.receiptCopies),
-      };
+      const built = await buildReceipt(orderId);
+      return built && { bytes: repeat(built.doc.build(), built.copies) };
     },
   });
 }

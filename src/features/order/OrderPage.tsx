@@ -177,6 +177,10 @@ function OrderScreen({ orderRef }: { orderRef: OrderRef }) {
           notePresets={notePresets}
           noteLine={sheet.noteLine}
           reprint={sheet.reprint}
+          onPay={() => {
+            close();
+            if (order) runAfterClose(() => navigate(`/bayar/${order.id}`));
+          }}
           onClose={close}
         />
       )}

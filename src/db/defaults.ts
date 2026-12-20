@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: SettingsMap = {
   printerDevice: null,
   printerServices: [],
   receiptCopies: 1,
+  autoPrintReceipt: false,
   autoCut: false,
   feedLines: 3,
   autoPrintKitchen: false,

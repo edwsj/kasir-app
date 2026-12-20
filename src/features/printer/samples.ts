@@ -50,6 +50,8 @@ function sampleOrder(now: number): Order {
     billPrintedAt: null,
     kitchenSent: [],
     kitchenPrintedAt: null,
+    paidAmount: 72_600,
+    split: null,
     createdAt: now,
     updatedAt: now,
     paidAt: now,
@@ -71,6 +73,7 @@ export function sampleDoc(sample: Sample, settings: PrintSettings): EscPosBuilde
     cashReceived: 100_000,
     change: 27_400,
     splitLabel: '',
+    portions: null,
     paidAt: now,
   };
   switch (sample) {

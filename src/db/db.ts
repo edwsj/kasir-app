@@ -83,6 +83,17 @@ export class KasirDB extends Dexie {
         }),
     );
 
+    // Versi 5: pembayaran dan split bill. Belum ada pembayaran di versi sebelumnya.
+    this.version(5).upgrade((tx) =>
+      tx
+        .table<Order>('orders')
+        .toCollection()
+        .modify((order) => {
+          order.paidAmount = 0;
+          order.split = null;
+        }),
+    );
+
     // "populate" hanya jalan sekali, saat database pertama kali dibuat, dan ikut transaksi
     // pembuatannya. Data yang kemudian dihapus pengguna tidak akan muncul lagi.
     this.on('populate', (tx) => seedDatabase(tx));

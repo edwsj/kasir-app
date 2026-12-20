@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ImageUp, Trash2 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
-import { Button, confirmAction, showToast } from '@/components/ui';
+import { useRef } from 'react';
+import { BlobImage, Button, confirmAction, showToast } from '@/components/ui';
 import { db, setSetting } from '@/db';
 import { errorMessage } from '@/lib/errors';
 import { compressImage } from '@/lib/image';
@@ -33,7 +33,13 @@ export function QrisField() {
 
   return (
     <div className="space-y-3">
-      {image && <BlobImage blob={image} alt="Gambar QRIS toko" />}
+      {image && (
+        <BlobImage
+          blob={image}
+          alt="Gambar QRIS toko"
+          className="mx-auto max-h-72 rounded-xl border border-line"
+        />
+      )}
       <div className="flex gap-3">
         <Button variant="secondary" className="flex-1" onClick={() => inputRef.current?.click()}>
           <ImageUp className="size-5" aria-hidden />
@@ -57,21 +63,5 @@ export function QrisField() {
         }}
       />
     </div>
-  );
-}
-
-function BlobImage({ blob, alt }: { blob: Blob; alt: string }) {
-  const ref = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const url = URL.createObjectURL(blob);
-    if (ref.current) ref.current.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [blob]);
-  return (
-    <img
-      ref={ref}
-      alt={alt}
-      className="mx-auto max-h-72 rounded-xl border border-line bg-white object-contain"
-    />
   );
 }

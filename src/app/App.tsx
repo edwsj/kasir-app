@@ -4,6 +4,7 @@ import { UpdateBanner } from '@/components/layout/UpdateBanner';
 import { ConfirmHost, ToastHost } from '@/components/ui';
 import { ImportExportPage } from '@/features/data/ImportExportPage';
 import { OrderPage } from '@/features/order/OrderPage';
+import { PaymentPage } from '@/features/payment/PaymentPage';
 import { PrintBanner } from '@/features/printer/PrintBanner';
 import { PrinterPage } from '@/features/printer/PrinterPage';
 import { CategoriesPage } from '@/features/settings/menu/CategoriesPage';
@@ -31,6 +32,7 @@ export function App() {
             <Route path="/lainnya" element={<MorePage />} />
           </Route>
           <Route path="/meja/:tableId" element={<OrderPage />} />
+          <Route path="/bayar/:orderId" element={<PaymentPage />} />
           <Route path="/order/:orderId" element={<OrderPage />} />
           {MORE_SECTIONS.filter((s) => s.placeholder).map((section) => (
             <Route

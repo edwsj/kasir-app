@@ -1,4 +1,4 @@
-import type { KitchenItem, Order, Payment, SettingsMap } from '@/db';
+import type { Discount, KitchenItem, Order, Payment, SettingsMap } from '@/db';
 import type { KitchenChanges } from '@/features/order/kitchen';
 import { lineTotal } from '@/lib/calc';
 import { formatDateTime } from '@/lib/date';
@@ -99,7 +99,10 @@ function orderInfo(doc: EscPosBuilder, order: Order, at: number) {
   doc.columns('Waktu', formatDateTime(at)).line();
 }
 
-const formatRate = (rate: number) => `${String(rate).replace('.', ',')}%`;
+export const formatRate = (rate: number) => `${String(rate).replace('.', ',')}%`;
+
+export const discountLabel = (d: Discount | null) =>
+  d?.type === 'percent' ? `Diskon ${formatRate(d.value)}` : 'Diskon';
 
 function itemsAndTotals(doc: EscPosBuilder, order: Order) {
   for (const line of order.items) {
@@ -107,13 +110,15 @@ function itemsAndTotals(doc: EscPosBuilder, order: Order) {
     const discount = gross - lineTotal(line);
     doc.text(line.name);
     doc.columns(`  ${line.qty} x ${formatNumber(line.price)}`, formatNumber(gross));
-    if (discount > 0) doc.columns('  Diskon', formatNumber(-discount));
+    if (discount > 0) {
+      doc.columns(`  ${discountLabel(line.lineDiscount)}`, formatNumber(-discount));
+    }
   }
   doc.line();
 
   const taxLabel = order.taxInclusive ? 'Termasuk pajak' : 'Pajak';
   const rows: [label: string, amount: number][] = [
-    ['Diskon', -order.discountTotal],
+    [discountLabel(order.discount), -order.discountTotal],
     [`Service ${formatRate(order.serviceRate)}`, order.serviceTotal],
     [`${taxLabel} ${formatRate(order.taxRate)}`, order.taxTotal],
     ['Pembulatan', order.roundingTotal],

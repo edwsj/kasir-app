@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Page } from '@/components/layout/Page';
 import { ChoiceGroup, Input, showToast, Switch, Textarea } from '@/components/ui';
 import { getSettings, setSetting, type SettingKey, type SettingsMap } from '@/db';
@@ -31,6 +32,12 @@ const PRICING_KEYS = new Set<SettingKey>([
 /** Setiap perubahan langsung disimpan, jadi tidak ada yang hilang saat kasir menekan back. */
 function StoreForm({ initial }: { initial: SettingsMap }) {
   const [form, setForm] = useState(initial);
+  const qrisRef = useRef<HTMLDivElement>(null);
+  const { state } = useLocation();
+  const focus = (state as { focus?: string } | null)?.focus;
+  useEffect(() => {
+    if (focus === 'qris') qrisRef.current?.scrollIntoView({ block: 'center' });
+  }, [focus]);
   const set = <K extends SettingKey>(key: K, value: SettingsMap[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
     setSetting(key, value)
@@ -128,7 +135,9 @@ function StoreForm({ initial }: { initial: SettingsMap }) {
       </Section>
 
       <Section title="Gambar QRIS">
-        <QrisField />
+        <div ref={qrisRef}>
+          <QrisField />
+        </div>
       </Section>
 
       <p className="px-4 py-6 text-center text-sm text-muted">Perubahan tersimpan otomatis.</p>

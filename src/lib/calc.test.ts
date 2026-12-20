@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderLine } from '@/db';
-import { calcTotals, lineTotal, type TotalsInput } from './calc';
+import {
+  calcTotals,
+  equalShares,
+  itemsShare,
+  lineTotal,
+  unpaidPortions,
+  type TotalsInput,
+} from './calc';
 
 const line = (price: number, qty: number, lineDiscount: OrderLine['lineDiscount'] = null) =>
   ({ price, qty, lineDiscount }) as OrderLine;
@@ -68,5 +75,82 @@ describe('calcTotals', () => {
     );
     expect(Object.values(result).every(Number.isInteger)).toBe(true);
     expect(result).toMatchObject({ serviceTotal: 750, taxTotal: 3_579 });
+  });
+});
+
+/** Semua kombinasi diskon × service × pajak × termasuk pajak × pembulatan. */
+const combinations = [null, { type: 'percent', value: 15 }, { type: 'amount', value: 7_500 }]
+  .flatMap((discount) => [0, 5].map((serviceRate) => ({ discount, serviceRate })))
+  .flatMap((c) => [0, 10, 11].map((taxRate) => ({ ...c, taxRate })))
+  .flatMap((c) => [false, true].map((taxInclusive) => ({ ...c, taxInclusive })))
+  .flatMap((c) =>
+    ([0, 100, 500, 1000] as const).flatMap((step) =>
+      (['up', 'nearest'] as const).map((mode) => ({ ...c, rounding: { step, mode } })),
+    ),
+  )
+  .map((c) => {
+    const order = {
+      ...input(c as Partial<TotalsInput>),
+      items: [
+        { ...line(25_000, 3, { type: 'percent', value: 10 }), lineId: 'a' },
+        { ...line(8_500, 2), lineId: 'b' },
+        { ...line(13_333, 1, { type: 'amount', value: 1_000 }), lineId: 'c' },
+      ],
+    };
+    return { ...order, ...calcTotals(order) };
+  });
+
+describe('kombinasi diskon + service + pajak + pembulatan + split', () => {
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+  it('total selalu sama dengan jumlah komponennya dan kelipatan pembulatan', () => {
+    expect(combinations).toHaveLength(288);
+    for (const o of combinations) {
+      const tax = o.taxInclusive ? 0 : o.taxTotal;
+      expect(o.grandTotal).toBe(
+        o.subtotal - o.discountTotal + o.serviceTotal + tax + o.roundingTotal,
+      );
+      if (o.rounding.step) expect(o.grandTotal % o.rounding.step).toBe(0);
+      if (o.rounding.mode === 'up') expect(o.roundingTotal).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(o.roundingTotal)).toBeLessThan(o.rounding.step || 1);
+    }
+  });
+
+  it('bagi rata: jumlah bagian tepat sama dengan total, selisihnya kurang dari dua pecahan', () => {
+    for (const o of combinations) {
+      for (const people of [2, 3, 4, 7]) {
+        const shares = equalShares(o.grandTotal, people, o.rounding.step);
+        expect(shares).toHaveLength(people);
+        expect(sum(shares)).toBe(o.grandTotal);
+        expect(Math.min(...shares)).toBeGreaterThan(0);
+        const unit = o.rounding.step || 100;
+        // Total yang bukan kelipatan pecahan: orang terakhir membayar sisanya yang lebih kecil.
+        expect(Math.max(...shares) - Math.min(...shares)).toBeLessThan(2 * unit);
+      }
+    }
+  });
+
+  it('per item: porsi dibayar satu per satu, jumlahnya tepat sama dengan total', () => {
+    for (const o of combinations) {
+      const order = ['a', 'b', 'a', 'c', 'b', 'a'];
+      const paid: { lineId: string; qty: number }[] = [];
+      let amount = 0;
+      for (const lineId of order) {
+        const share = itemsShare(o, paid, [{ lineId, qty: 1 }], amount);
+        expect(Number.isInteger(share)).toBe(true);
+        expect(share).toBeGreaterThanOrEqual(0);
+        paid.push({ lineId, qty: 1 });
+        amount += share;
+      }
+      expect(unpaidPortions(o.items, paid)).toEqual([]);
+      expect(amount).toBe(o.grandTotal);
+    }
+  });
+
+  it('contoh: bagi rata mengikuti pecahan tunai', () => {
+    expect(equalShares(100_000, 3, 0)).toEqual([33_400, 33_300, 33_300]);
+    expect(equalShares(87_000, 3, 0)).toEqual([29_000, 29_000, 29_000]);
+    expect(equalShares(100_000, 3, 500)).toEqual([33_500, 33_500, 33_000]);
+    expect(equalShares(150, 3, 0)).toEqual([50, 50, 50]);
   });
 });
