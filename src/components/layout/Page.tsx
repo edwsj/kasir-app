@@ -8,10 +8,12 @@ interface Props {
   backTo?: string;
   /** Baris di bawah judul yang ikut menempel, mis. filter. */
   toolbar?: ReactNode;
+  /** Aksi utama, menempel di bawah dalam jangkauan jempol. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-export function Page({ title, backTo, toolbar, children }: Props) {
+export function Page({ title, backTo, toolbar, footer, children }: Props) {
   const navigate = useNavigate();
   const { key } = useLocation();
 
@@ -40,6 +42,11 @@ export function Page({ title, backTo, toolbar, children }: Props) {
         {toolbar}
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</main>
+      {footer && (
+        <div className="flex shrink-0 gap-3 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {footer}
+        </div>
+      )}
     </>
   );
 }

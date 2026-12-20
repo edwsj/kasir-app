@@ -2,6 +2,11 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { TabLayout } from '@/components/layout/TabLayout';
 import { UpdateBanner } from '@/components/layout/UpdateBanner';
 import { ConfirmHost, ToastHost } from '@/components/ui';
+import { ImportExportPage } from '@/features/data/ImportExportPage';
+import { CategoriesPage } from '@/features/settings/menu/CategoriesPage';
+import { MenuPage } from '@/features/settings/menu/MenuPage';
+import { StorePage } from '@/features/settings/StorePage';
+import { ManageTablesPage } from '@/features/tables/ManageTablesPage';
 import { AboutPage } from '@/features/settings/AboutPage';
 import { MorePage } from '@/features/settings/MorePage';
 import { PlaceholderPage } from '@/features/settings/PlaceholderPage';
@@ -22,13 +27,18 @@ export function App() {
             <Route path="/laporan" element={<ReportsPage />} />
             <Route path="/lainnya" element={<MorePage />} />
           </Route>
-          {MORE_SECTIONS.map((section) => (
+          {MORE_SECTIONS.filter((s) => s.placeholder).map((section) => (
             <Route
               key={section.path}
               path={`/lainnya/${section.path}`}
               element={<PlaceholderPage section={section} />}
             />
           ))}
+          <Route path="/lainnya/menu" element={<MenuPage />} />
+          <Route path="/lainnya/kategori" element={<CategoriesPage />} />
+          <Route path="/lainnya/import-export" element={<ImportExportPage />} />
+          <Route path="/lainnya/meja" element={<ManageTablesPage />} />
+          <Route path="/lainnya/toko" element={<StorePage />} />
           <Route path="/lainnya/tentang" element={<AboutPage />} />
           <Route path="*" element={<Navigate to="/meja" replace />} />
         </Routes>

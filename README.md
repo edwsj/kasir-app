@@ -43,6 +43,15 @@ GitHub Pages pada akun gratis memerlukan repo publik. Jangan menaruh menu atau h
 
 Versi baru diunduh di latar belakang. Banner "Versi baru tersedia" muncul dan kasir memilih kapan memuat ulang; jika diabaikan, versi baru dipakai saat aplikasi dibuka lagi.
 
+## Mengubah banyak harga lewat Excel
+
+1. **Lainnya → Import & export menu → Export**, lalu buka file CSV-nya di Excel.
+2. Ubah kolom `harga`. Jangan mengubah kolom `kode`, karena itu kunci pencocokannya.
+3. Simpan sebagai **CSV UTF-8**, bukan .xlsx.
+4. **Pilih file CSV**, periksa perubahannya, lalu **Simpan**.
+
+"Tambah & perbarui" tidak menghapus apa pun. "Ganti semua menu" menghapus menu yang tidak ada di file, dan hanya bisa disimpan bila tidak ada baris error.
+
 ## Data awal
 
-Saat pertama kali dibuka, database diisi data contoh dari `src/db/seedData.ts`: 2 area, 8 meja, 3 kategori, 6 sub kategori, dan 15 menu. Menu toko yang sebenarnya dimasukkan lewat impor CSV (dikerjakan di fase berikutnya). Pengisian hanya terjadi sekali. Untuk mengulanginya saat pengembangan, hapus data situs di browser.
+Saat pertama kali dibuka, database diisi data contoh dari `src/db/seedData.ts`: 2 area, 8 meja, 3 kategori, 6 sub kategori, dan 15 menu. Menu toko yang sebenarnya dimasukkan lewat impor CSV (lihat di bawah). Pengisian hanya terjadi sekali. Untuk mengulanginya saat pengembangan, hapus data situs di browser.

@@ -1,23 +1,13 @@
-import { ChevronRight, Info } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Page } from '@/components/layout/Page';
 import { MORE_SECTIONS } from './sections';
-
-const ITEMS = [
-  ...MORE_SECTIONS,
-  {
-    path: 'tentang',
-    title: 'Tentang aplikasi',
-    description: 'Versi, status offline, dan penyimpanan.',
-    icon: Info,
-  },
-];
 
 export function MorePage() {
   return (
     <Page title="Lainnya">
       <ul className="divide-y divide-line">
-        {ITEMS.map(({ path, title, description, icon: Icon }) => (
+        {MORE_SECTIONS.map(({ path, title, description, icon: Icon }) => (
           <li key={path}>
             <Link
               to={`/lainnya/${path}`}

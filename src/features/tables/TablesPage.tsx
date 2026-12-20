@@ -3,22 +3,19 @@ import { Armchair } from 'lucide-react';
 import { useState } from 'react';
 import { Page } from '@/components/layout/Page';
 import { BottomSheet, Button, Chip, EmptyState } from '@/components/ui';
-import { db, type DiningTable } from '@/db';
+import type { DiningTable } from '@/db';
+import { loadAreasWithTables } from './tablesRepo';
 
-/** Fase 1: hanya menampilkan meja dari database. Pemesanan menyusul. */
+/** Baru menampilkan meja dari database. Pemesanan menyusul. */
 export function TablesPage() {
-  const data = useLiveQuery(async () => {
-    const [areas, tables] = await Promise.all([
-      db.areas.orderBy('sortOrder').toArray(),
-      db.diningTables.orderBy('sortOrder').toArray(),
-    ]);
-    return { areas, tables: tables.filter((t) => t.active) };
-  });
+  const areas = useLiveQuery(loadAreasWithTables);
   const [areaId, setAreaId] = useState<number | null>(null);
   const [selected, setSelected] = useState<DiningTable | null>(null);
 
-  const tables = data?.tables.filter((t) => areaId === null || t.areaId === areaId);
-  const areaName = data?.areas.find((a) => a.id === selected?.areaId)?.name;
+  const tables = areas
+    ?.filter((a) => areaId === null || a.id === areaId)
+    .flatMap((a) => a.tables.filter((t) => t.active));
+  const areaName = areas?.find((a) => a.id === selected?.areaId)?.name;
 
   return (
     <Page
@@ -28,7 +25,7 @@ export function TablesPage() {
           <Chip selected={areaId === null} onClick={() => setAreaId(null)}>
             Semua
           </Chip>
-          {data?.areas.map((area) => (
+          {areas?.map((area) => (
             <Chip key={area.id} selected={areaId === area.id} onClick={() => setAreaId(area.id)}>
               {area.name}
             </Chip>
