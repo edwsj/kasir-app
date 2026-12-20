@@ -5,11 +5,13 @@ import { initPrinter } from './features/printer/printerService';
 import './index.css';
 import { keepScreenAwake, requestPersistentStorage } from './lib/device';
 import { registerServiceWorker } from './lib/pwa';
+import { showRestartMessage } from './lib/restart';
 
 registerServiceWorker();
 void requestPersistentStorage();
 keepScreenAwake();
 void initPrinter();
+showRestartMessage();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

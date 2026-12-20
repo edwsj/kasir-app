@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Page } from '@/components/layout/Page';
-import { db } from '@/db';
+import { db, SCHEMA_VERSION } from '@/db';
 import { useDeviceStore } from '@/lib/device';
 import { usePwaStore } from '@/lib/pwa';
 
@@ -24,6 +24,7 @@ export function AboutPage() {
     ['Menu', counts ? `${counts.menu} menu, ${counts.categories} kategori` : ''],
     ['Meja', counts ? `${counts.tables} meja` : ''],
     ['Versi', __APP_VERSION__],
+    ['Versi data', String(SCHEMA_VERSION)],
     ['Dibuat', new Date(__BUILD_TIME__).toLocaleString('id-ID')],
   ];
 

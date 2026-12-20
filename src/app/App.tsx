@@ -2,6 +2,8 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { TabLayout } from '@/components/layout/TabLayout';
 import { UpdateBanner } from '@/components/layout/UpdateBanner';
 import { ConfirmHost, ToastHost } from '@/components/ui';
+import { BackupPage } from '@/features/data/BackupPage';
+import { ResetPage } from '@/features/data/ResetPage';
 import { ImportExportPage } from '@/features/data/ImportExportPage';
 import { OrderPage } from '@/features/order/OrderPage';
 import { PaymentPage } from '@/features/payment/PaymentPage';
@@ -13,8 +15,6 @@ import { StorePage } from '@/features/settings/StorePage';
 import { ManageTablesPage } from '@/features/tables/ManageTablesPage';
 import { AboutPage } from '@/features/settings/AboutPage';
 import { MorePage } from '@/features/settings/MorePage';
-import { PlaceholderPage } from '@/features/settings/PlaceholderPage';
-import { MORE_SECTIONS } from '@/features/settings/sections';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import { TablesPage } from '@/features/tables/TablesPage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
@@ -34,19 +34,14 @@ export function App() {
           <Route path="/meja/:tableId" element={<OrderPage />} />
           <Route path="/bayar/:orderId" element={<PaymentPage />} />
           <Route path="/order/:orderId" element={<OrderPage />} />
-          {MORE_SECTIONS.filter((s) => s.placeholder).map((section) => (
-            <Route
-              key={section.path}
-              path={`/lainnya/${section.path}`}
-              element={<PlaceholderPage section={section} />}
-            />
-          ))}
           <Route path="/lainnya/menu" element={<MenuPage />} />
           <Route path="/lainnya/kategori" element={<CategoriesPage />} />
           <Route path="/lainnya/import-export" element={<ImportExportPage />} />
           <Route path="/lainnya/meja" element={<ManageTablesPage />} />
           <Route path="/lainnya/toko" element={<StorePage />} />
           <Route path="/lainnya/printer" element={<PrinterPage />} />
+          <Route path="/lainnya/data" element={<BackupPage />} />
+          <Route path="/lainnya/reset" element={<ResetPage />} />
           <Route path="/lainnya/tentang" element={<AboutPage />} />
           <Route path="*" element={<Navigate to="/meja" replace />} />
         </Routes>

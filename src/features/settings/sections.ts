@@ -15,8 +15,6 @@ export interface MoreSection {
   title: string;
   description: string;
   icon: LucideIcon;
-  /** Belum dikerjakan; menampilkan halaman placeholder. */
-  placeholder?: boolean;
 }
 
 export const MORE_SECTIONS: MoreSection[] = [
@@ -59,9 +57,8 @@ export const MORE_SECTIONS: MoreSection[] = [
   {
     path: 'data',
     title: 'Cadangan data',
-    description: 'Simpan dan pulihkan data di perangkat ini.',
+    description: 'Backup, pulihkan, dan reset data.',
     icon: DatabaseBackup,
-    placeholder: true,
   },
   {
     path: 'tentang',

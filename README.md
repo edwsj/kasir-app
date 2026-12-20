@@ -57,3 +57,9 @@ Kolom `aktif`: 1 = dijual, 0 = tidak dijual lagi. Status "Habis" hanya berlaku h
 ## Data awal
 
 Saat pertama kali dibuka, database diisi data contoh dari `src/db/seedData.ts`: 2 area, 8 meja, 3 kategori, 6 sub kategori, dan 15 menu. Menu toko yang sebenarnya dimasukkan lewat impor CSV (lihat di bawah). Pengisian hanya terjadi sekali. Untuk mengulanginya saat pengembangan, hapus data situs di browser.
+
+## Backup dan perubahan skema
+
+Pengguna membuat dan memulihkan backup di **Lainnya → Cadangan data**. Yang diunduh berakhiran `.json`; yang dibagikan berakhiran `.json.txt`, karena Chrome tidak mengizinkan berbagi file `.json`. Isinya sama.
+
+Sebelum mengubah bentuk data, baca [docs/migrasi-data.md](docs/migrasi-data.md).

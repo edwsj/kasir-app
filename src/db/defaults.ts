@@ -23,4 +23,5 @@ export const DEFAULT_SETTINGS: SettingsMap = {
   autoCut: false,
   feedLines: 3,
   autoPrintKitchen: false,
+  lastBackupAt: null,
 };

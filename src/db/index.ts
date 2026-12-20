@@ -1,4 +1,4 @@
-export { db, KasirDB } from './db';
+export { db, KasirDB, SCHEMA_VERSION } from './db';
 export { moveRow, nextSortOrder } from './reorder';
 export { getPricingSettings, getSettings, setSetting } from './settings';
 export { DEFAULT_SETTINGS } from './defaults';

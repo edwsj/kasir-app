@@ -14,6 +14,9 @@ import type {
   Subcategory,
 } from './types';
 
+/** Naikkan bersama setiap version baru. Ikut tertulis di file backup. */
+export const SCHEMA_VERSION = 6;
+
 export class KasirDB extends Dexie {
   settings!: EntityTable<SettingRow, 'key'>;
   areas!: EntityTable<Area, 'id'>;
@@ -26,13 +29,17 @@ export class KasirDB extends Dexie {
   payments!: EntityTable<Payment, 'id'>;
   orderLogs!: EntityTable<OrderLog, 'id'>;
 
-  constructor(name = 'kasir-fnb') {
+  constructor(
+    name = 'kasir-fnb',
+    { version = SCHEMA_VERSION, seed = true }: { version?: number; seed?: boolean } = {},
+  ) {
     super(name);
+    // `version` di bawah SCHEMA_VERSION hanya dipakai untuk menaikkan backup lama (backup.ts).
+    const since = (n: number) => (n <= version ? this.version(n) : undefined);
 
     // Hanya kolom yang di-index yang ditulis di sini. Boolean (active, isFavorite) tidak bisa
-    // di-index oleh IndexedDB, jadi disaring di memori. Perubahan skema = tambah version baru,
-    // jangan mengubah version yang sudah dirilis.
-    this.version(1).stores({
+    // di-index oleh IndexedDB, jadi disaring di memori. Cara menambah versi: docs/migrasi-data.md.
+    since(1)?.stores({
       settings: 'key',
       areas: '++id, sortOrder',
       diningTables: '++id, areaId, sortOrder',
@@ -46,7 +53,7 @@ export class KasirDB extends Dexie {
 
     // Versi 2: "habis" menjadi status harian. Dulu tombol Habis memakai active=false, jadi menu
     // itu dianggap habis hari ini dan pulih besok.
-    this.version(2).upgrade((tx) =>
+    since(2)?.upgrade((tx) =>
       tx
         .table<MenuItem>('menuItems')
         .toCollection()
@@ -57,7 +64,7 @@ export class KasirDB extends Dexie {
     );
 
     // Versi 3: preset catatan bawaan diganti. Preset yang sudah diubah pengguna tidak disentuh.
-    this.version(3).upgrade((tx) =>
+    since(3)?.upgrade((tx) =>
       tx
         .table<SettingRow>('settings')
         .toCollection()
@@ -70,7 +77,7 @@ export class KasirDB extends Dexie {
     );
 
     // Versi 4: catatan cetak dapur pindah dari tiap baris ke order (lihat Order.kitchenSent).
-    this.version(4).upgrade((tx) =>
+    since(4)?.upgrade((tx) =>
       tx
         .table<Order>('orders')
         .toCollection()
@@ -84,7 +91,7 @@ export class KasirDB extends Dexie {
     );
 
     // Versi 5: pembayaran dan split bill. Belum ada pembayaran di versi sebelumnya.
-    this.version(5).upgrade((tx) =>
+    since(5)?.upgrade((tx) =>
       tx
         .table<Order>('orders')
         .toCollection()
@@ -95,13 +102,13 @@ export class KasirDB extends Dexie {
     );
 
     // Versi 6: index voidedAt untuk riwayat dan laporan pembatalan.
-    this.version(6).stores({
+    since(6)?.stores({
       orders: '++id, &orderNo, status, tableId, createdAt, paidAt, voidedAt, [status+tableId]',
     });
 
     // "populate" hanya jalan sekali, saat database pertama kali dibuat, dan ikut transaksi
     // pembuatannya. Data yang kemudian dihapus pengguna tidak akan muncul lagi.
-    this.on('populate', (tx) => seedDatabase(tx));
+    if (seed) this.on('populate', (tx) => seedDatabase(tx));
   }
 }
 

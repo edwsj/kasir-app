@@ -217,6 +217,8 @@ export interface SettingsMap {
   feedLines: number;
   /** Cetak tiket dapur otomatis beberapa detik setelah item berubah. */
   autoPrintKitchen: boolean;
+  /** Waktu backup terakhir yang berhasil dikirim atau diunduh. */
+  lastBackupAt: number | null;
 }
 
 export type SettingKey = keyof SettingsMap;

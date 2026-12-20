@@ -1,5 +1,6 @@
 import { ChartColumn, LayoutGrid, Menu, ReceiptText } from 'lucide-react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { BackupReminder } from '@/features/data/BackupReminder';
 import { cn } from '@/lib/cn';
 
 const HOME = '/meja';
@@ -29,6 +30,7 @@ export function TabLayout() {
   return (
     <>
       <Outlet />
+      <BackupReminder />
       <nav
         aria-label="Navigasi utama"
         className="grid shrink-0 grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
