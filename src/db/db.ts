@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { DEFAULT_SETTINGS } from './defaults';
 import { seedDatabase } from './seed';
 import { dateStamp } from '@/lib/date';
 import type {
@@ -52,6 +53,19 @@ export class KasirDB extends Dexie {
         .modify((item) => {
           item.soldOutDate = item.active ? null : dateStamp();
           item.active = true;
+        }),
+    );
+
+    // Versi 3: preset catatan bawaan diganti. Preset yang sudah diubah pengguna tidak disentuh.
+    this.version(3).upgrade((tx) =>
+      tx
+        .table<SettingRow>('settings')
+        .toCollection()
+        .modify((row) => {
+          const old = ['Pedas', 'Tidak pedas', 'Tanpa es', 'Sedikit gula', 'Dibungkus'];
+          if (row.key === 'notePresets' && String(row.value) === String(old)) {
+            row.value = DEFAULT_SETTINGS.notePresets;
+          }
         }),
     );
 

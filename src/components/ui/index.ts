@@ -9,6 +9,7 @@ export { FormSheet } from './FormSheet';
 export { Input, RupiahInput, Select, Textarea } from './Input';
 export { NumberKeypad } from './NumberKeypad';
 export { SortableRow } from './SortableRow';
+export { Stepper } from './Stepper';
 export { Switch } from './Switch';
 export { ToastHost } from './Toast';
 export { showToast } from './toastStore';

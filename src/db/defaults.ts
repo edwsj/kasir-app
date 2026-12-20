@@ -15,5 +15,5 @@ export const DEFAULT_SETTINGS: SettingsMap = {
   paperWidth: 58,
   splitOrderTickets: false,
   qrisImage: null,
-  notePresets: ['Pedas', 'Tidak pedas', 'Tanpa es', 'Sedikit gula', 'Dibungkus'],
+  notePresets: ['Pedas', 'Tidak Pedas', 'Tanpa Es', 'Less Sugar', 'Dibungkus'],
 };

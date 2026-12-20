@@ -53,6 +53,21 @@ describe('database', () => {
     ]);
   });
 
+  it('versi 2 → 3: preset catatan bawaan diganti, preset buatan pengguna tetap', async () => {
+    const upgrade = async (value: string[]) => {
+      await db.delete();
+      const old = new Dexie('test');
+      old.version(2).stores({ settings: 'key', menuItems: '++id' });
+      await old.table('settings').add({ key: 'notePresets', value });
+      old.close();
+      db = new KasirDB('test');
+      return (await db.settings.get('notePresets'))?.value;
+    };
+    const before = ['Pedas', 'Tidak pedas', 'Tanpa es', 'Sedikit gula', 'Dibungkus'];
+    expect(await upgrade(before)).toContain('Less Sugar');
+    expect(await upgrade(['Asin'])).toEqual(['Asin']);
+  });
+
   it('melanjutkan id otomatis setelah data awal', async () => {
     const id = await db.areas.add({ name: 'VIP', sortOrder: 3 });
     expect(id).toBe(3);

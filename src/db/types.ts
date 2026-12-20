@@ -93,6 +93,8 @@ export interface Order {
   serviceRate: number;
   /** Persen, 0 bila nonaktif. */
   taxRate: number;
+  /** Harga item sudah termasuk pajak; taxTotal hanya informasi. */
+  taxInclusive: boolean;
   rounding: { step: RoundingStep; mode: RoundingMode };
   subtotal: number;
   discountTotal: number;
@@ -120,7 +122,15 @@ export interface Payment {
 }
 
 export type OrderAction =
-  'create' | 'add_item' | 'move_table' | 'merge' | 'print_kitchen' | 'print_bill' | 'pay' | 'void';
+  | 'create'
+  | 'add_item'
+  | 'remove_item'
+  | 'move_table'
+  | 'merge'
+  | 'print_kitchen'
+  | 'print_bill'
+  | 'pay'
+  | 'void';
 
 export interface OrderLog {
   id: number;

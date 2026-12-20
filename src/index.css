@@ -13,6 +13,13 @@
   --primary-soft: #d5ebe7;
   --danger: #b91c1c;
   --on-danger: #ffffff;
+  /* Status meja */
+  --free: #dcf3e4;
+  --on-free: #14532d;
+  --busy: #b91c1c;
+  --on-busy: #ffffff;
+  --billed: #fbbf24;
+  --on-billed: #291a00;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,6 +35,8 @@
     --primary-soft: #143f3b;
     --danger: #f87171;
     --on-danger: #2a0606;
+    --free: #143524;
+    --on-free: #bbf7d0;
   }
 }
 
@@ -43,6 +52,12 @@
   --color-primary-soft: var(--primary-soft);
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
+  --color-free: var(--free);
+  --color-on-free: var(--on-free);
+  --color-busy: var(--busy);
+  --color-on-busy: var(--on-busy);
+  --color-billed: var(--billed);
+  --color-on-billed: var(--on-billed);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --animate-sheet: sheet-in 180ms ease-out;
   --animate-fade: fade-in 150ms ease-out;

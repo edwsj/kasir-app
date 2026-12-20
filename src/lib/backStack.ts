@@ -11,6 +11,7 @@ interface Layer {
 }
 
 const layers: Layer[] = [];
+const afterClose: (() => void)[] = [];
 let pushed = 0;
 let skipNextPop = false;
 let scheduled = false;
@@ -35,6 +36,9 @@ function reconcile() {
   while (pushed < layers.length) {
     pushed += 1;
     history.pushState({ ...history.state, layerDepth: pushed }, '');
+  }
+  if (pushed === 0 && layers.length === 0) {
+    for (const action of afterClose.splice(0)) action();
   }
   if (pushed > layers.length) {
     const extra = pushed - layers.length;
@@ -64,6 +68,15 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', onPopState);
   // Halaman dimuat ulang saat sheet terbuka: buang entri sisa.
   if (depthOf(history.state) > 0) schedule();
+}
+
+/**
+ * Jalankan setelah semua sheet tertutup dan entri history-nya bersih. Pakai ini untuk pindah
+ * halaman dari dalam sheet, supaya tombol back tidak kembali ke halaman yang sudah basi.
+ */
+export function runAfterClose(action: () => void) {
+  afterClose.push(action);
+  schedule();
 }
 
 /** Daftarkan lapisan terbuka. Panggil fungsi kembaliannya saat lapisan ditutup. */

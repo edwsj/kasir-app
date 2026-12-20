@@ -3,7 +3,9 @@ import { useId, useState, type ReactNode } from 'react';
 import { Page } from '@/components/layout/Page';
 import { ChoiceGroup, Input, showToast, Switch, Textarea } from '@/components/ui';
 import { getSettings, setSetting, type SettingKey, type SettingsMap } from '@/db';
+import { repriceOpenOrders } from '@/features/order/orderRepo';
 import { errorMessage } from '@/lib/errors';
+import { NotePresetsField } from './NotePresetsField';
 import { QrisField } from './QrisField';
 
 export function StorePage() {
@@ -15,12 +17,25 @@ export function StorePage() {
   );
 }
 
+/** Mengubah salah satunya ikut mengubah total order yang masih terbuka. */
+const PRICING_KEYS = new Set<SettingKey>([
+  'taxEnabled',
+  'taxRate',
+  'taxInclusive',
+  'serviceEnabled',
+  'serviceRate',
+  'roundingStep',
+  'roundingMode',
+]);
+
 /** Setiap perubahan langsung disimpan, jadi tidak ada yang hilang saat kasir menekan back. */
 function StoreForm({ initial }: { initial: SettingsMap }) {
   const [form, setForm] = useState(initial);
   const set = <K extends SettingKey>(key: K, value: SettingsMap[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
-    setSetting(key, value).catch((e: unknown) => showToast(errorMessage(e), 'error'));
+    setSetting(key, value)
+      .then(() => (PRICING_KEYS.has(key) ? repriceOpenOrders() : undefined))
+      .catch((e: unknown) => showToast(errorMessage(e), 'error'));
   };
 
   return (
@@ -119,6 +134,10 @@ function StoreForm({ initial }: { initial: SettingsMap }) {
           checked={form.splitOrderTickets}
           onChange={(v) => set('splitOrderTickets', v)}
         />
+      </Section>
+
+      <Section title="Preset catatan">
+        <NotePresetsField value={form.notePresets} onChange={(v) => set('notePresets', v)} />
       </Section>
 
       <Section title="Gambar QRIS">

@@ -31,7 +31,8 @@ function Sheet({ onClose, title, children, footer }: Omit<Props, 'open'>) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current();
     };
-    panelRef.current?.focus();
+    // Jangan rebut fokus dari input autoFocus di dalam sheet.
+    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus();
     root?.setAttribute('inert', '');
     document.addEventListener('keydown', onKey);
     return () => {

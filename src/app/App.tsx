@@ -3,6 +3,7 @@ import { TabLayout } from '@/components/layout/TabLayout';
 import { UpdateBanner } from '@/components/layout/UpdateBanner';
 import { ConfirmHost, ToastHost } from '@/components/ui';
 import { ImportExportPage } from '@/features/data/ImportExportPage';
+import { OrderPage } from '@/features/order/OrderPage';
 import { CategoriesPage } from '@/features/settings/menu/CategoriesPage';
 import { MenuPage } from '@/features/settings/menu/MenuPage';
 import { StorePage } from '@/features/settings/StorePage';
@@ -27,6 +28,8 @@ export function App() {
             <Route path="/laporan" element={<ReportsPage />} />
             <Route path="/lainnya" element={<MorePage />} />
           </Route>
+          <Route path="/meja/:tableId" element={<OrderPage />} />
+          <Route path="/order/:orderId" element={<OrderPage />} />
           {MORE_SECTIONS.filter((s) => s.placeholder).map((section) => (
             <Route
               key={section.path}
