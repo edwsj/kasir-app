@@ -1,8 +1,8 @@
 import { sortMenu, type Catalog } from '@/features/settings/menu/menuRepo';
+import { BOM, toCsv } from '@/lib/csv';
 import { UserError } from '@/lib/errors';
 import { cleanText } from '@/lib/text';
 
-const BOM = '\ufeff';
 const HEADER = ['kode', 'kategori', 'sub_kategori', 'nama_menu', 'harga', 'aktif'] as const;
 type Column = (typeof HEADER)[number];
 
@@ -38,16 +38,12 @@ export interface ParsedMenu {
 
 // ---------- Tulis ----------
 
-const quote = (value: string) =>
-  /[";,\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-
-const toCsv = (rows: (string | number)[][]) =>
-  BOM + [HEADER, ...rows].map((r) => r.map((v) => quote(String(v))).join(';') + '\r\n').join('');
+const menuCsv = (rows: (string | number)[][]) => toCsv([[...HEADER], ...rows]);
 
 export function exportMenuCsv(catalog: Catalog): string {
   const categoryName = new Map(catalog.categories.map((c) => [c.id, c.name]));
   const subName = new Map(catalog.subcategories.map((s) => [s.id, s.name]));
-  return toCsv(
+  return menuCsv(
     sortMenu(catalog).map((m) => [
       m.code,
       categoryName.get(m.categoryId) ?? '',
@@ -60,7 +56,7 @@ export function exportMenuCsv(catalog: Catalog): string {
 }
 
 export const templateMenuCsv = () =>
-  toCsv([
+  menuCsv([
     ['MKN001', 'Makanan', 'Nasi', 'Nasi Goreng Spesial', 25000, 1],
     ['MKN002', 'Makanan', 'Mie', 'Mie Goreng Jawa', 22000, 1],
     ['MNM001', 'Minuman', 'Kopi', 'Es Kopi Susu', 18000, 1],

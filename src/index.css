@@ -16,6 +16,8 @@
   /* Status meja */
   --free: #dcf3e4;
   --on-free: #14532d;
+  /* Batang grafik */
+  --chart: #0d9488;
   --busy: #b91c1c;
   --on-busy: #ffffff;
   --billed: #fbbf24;
@@ -37,6 +39,7 @@
     --on-danger: #2a0606;
     --free: #143524;
     --on-free: #bbf7d0;
+    --chart: #0d9488;
   }
 }
 
@@ -52,6 +55,7 @@
   --color-primary-soft: var(--primary-soft);
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
+  --color-chart: var(--chart);
   --color-free: var(--free);
   --color-on-free: var(--on-free);
   --color-busy: var(--busy);

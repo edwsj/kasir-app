@@ -94,6 +94,11 @@ export class KasirDB extends Dexie {
         }),
     );
 
+    // Versi 6: index voidedAt untuk riwayat dan laporan pembatalan.
+    this.version(6).stores({
+      orders: '++id, &orderNo, status, tableId, createdAt, paidAt, voidedAt, [status+tableId]',
+    });
+
     // "populate" hanya jalan sekali, saat database pertama kali dibuat, dan ikut transaksi
     // pembuatannya. Data yang kemudian dihapus pengguna tidak akan muncul lagi.
     this.on('populate', (tx) => seedDatabase(tx));

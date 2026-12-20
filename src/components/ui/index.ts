@@ -9,6 +9,7 @@ export { EmptyState } from './EmptyState';
 export { FormSheet } from './FormSheet';
 export { Input, RupiahInput, Select, Textarea } from './Input';
 export { NumberKeypad } from './NumberKeypad';
+export { RangeChips } from './RangeChips';
 export { SortableRow } from './SortableRow';
 export { Stepper } from './Stepper';
 export { Switch } from './Switch';

@@ -159,6 +159,7 @@ export type OrderAction =
   | 'merge'
   | 'print_kitchen'
   | 'print_bill'
+  | 'print_receipt'
   | 'discount'
   | 'pay'
   | 'cancel_pay'

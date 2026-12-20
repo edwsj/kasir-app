@@ -5,7 +5,7 @@ import {
   kitchenChanges,
   kitchenItems,
 } from '@/features/order/kitchen';
-import { markBillPrinted, markKitchenPrinted } from '@/features/order/orderRepo';
+import { logReceiptPrinted, markBillPrinted, markKitchenPrinted } from '@/features/order/orderRepo';
 import { addPrintJob } from './printerService';
 import { sampleDoc, type Sample } from './samples';
 import { billDoc, kitchenTicket, receiptDoc, testDoc } from './templates';
@@ -92,7 +92,12 @@ export function printReceipt({ id: orderId, ...order }: Order) {
     label: `Struk ${placeOf(order)}`,
     build: async () => {
       const built = await buildReceipt(orderId);
-      return built && { bytes: repeat(built.doc.build(), built.copies) };
+      return (
+        built && {
+          bytes: repeat(built.doc.build(), built.copies),
+          commit: () => logReceiptPrinted(orderId),
+        }
+      );
     },
   });
 }

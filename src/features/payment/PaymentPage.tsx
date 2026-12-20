@@ -94,9 +94,9 @@ function PaymentScreen({ order, payments, qrisImage, autoPrint }: Props) {
   const toTables = () => {
     setLeaving(true);
     runAfterClose(() => {
-      // Lewati halaman order meja ini, supaya tombol back dari Meja tidak kembali ke sana.
+      // Mundur sampai Meja (entri pertama), supaya tombol back tidak kembali ke order ini.
       const { idx } = (window.history.state ?? {}) as { idx?: number };
-      if (idx !== undefined && idx >= 2) navigate(-2);
+      if (idx) navigate(-idx);
       else navigate('/meja', { replace: true });
     });
   };

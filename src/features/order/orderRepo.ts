@@ -283,13 +283,19 @@ export async function mergeOrder(sourceId: number, targetTableId: number) {
   });
 }
 
-export async function voidOrder(orderId: number, reason: string) {
+/**
+ * @param afterPaid membatalkan transaksi yang sudah lunas. Pembayarannya tetap tersimpan sebagai
+ * catatan, tetapi order ini tidak lagi dihitung di laporan penjualan.
+ */
+export async function voidOrder(orderId: number, reason: string, afterPaid = false) {
   const voidReason = cleanText(reason);
   if (!voidReason) throw new UserError('Pilih atau tulis alasannya dulu.');
   await db.transaction('rw', TX_TABLES, async () => {
-    const order = await findOpenOrder({ orderId });
-    if (!order) throw new UserError('Order ini sudah ditutup.');
-    assertUnpaid(order);
+    const order = await db.orders.get(orderId);
+    if (order?.status !== (afterPaid ? 'paid' : 'open')) {
+      throw new UserError('Status order ini sudah berubah. Buka lagi untuk melihatnya.');
+    }
+    if (!afterPaid) assertUnpaid(order);
     const now = Date.now();
     await db.orders.update(orderId, {
       status: 'void',
@@ -297,9 +303,14 @@ export async function voidOrder(orderId: number, reason: string) {
       updatedAt: now,
       voidReason,
     });
-    await addLog(orderId, { action: 'void', detail: voidReason });
+    const detail = afterPaid ? `Setelah lunas: ${voidReason}` : voidReason;
+    await addLog(orderId, { action: 'void', detail });
   });
 }
+
+/** Catat struk yang sudah terkirim ke printer. */
+export const logReceiptPrinted = (orderId: number) =>
+  addLog(orderId, { action: 'print_receipt', detail: '' });
 
 /**
  * Buang order terbuka yang tidak berisi apa pun (semua item dihapus lagi), supaya mejanya kembali

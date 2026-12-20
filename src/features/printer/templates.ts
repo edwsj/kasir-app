@@ -17,10 +17,10 @@ export type PrintSettings = Pick<
   | 'feedLines'
 >;
 
-const newDoc = (s: PrintSettings) => new EscPosBuilder(charsPerLine(s.paperWidth));
+export const newDoc = (s: PrintSettings) => new EscPosBuilder(charsPerLine(s.paperWidth));
 
 /** Kertas digulung keluar dari kepala cetak supaya bisa disobek, lalu dipotong bila ada pemotong. */
-function finish(doc: EscPosBuilder, s: PrintSettings) {
+export function finish(doc: EscPosBuilder, s: PrintSettings) {
   doc.reset().feed(s.feedLines);
   return s.autoCut ? doc.cut() : doc;
 }
@@ -83,7 +83,7 @@ function kitchenLine(doc: EscPosBuilder, prefix: string, item: KitchenItem) {
 
 // ---------- Tagihan & struk ----------
 
-function storeHeader(doc: EscPosBuilder, s: PrintSettings) {
+export function storeHeader(doc: EscPosBuilder, s: PrintSettings) {
   doc.align('center').bold().size('big').text(s.storeName).reset().align('center');
   if (s.storeAddress) doc.text(s.storeAddress);
   if (s.storePhone) doc.text(`Telp ${s.storePhone}`);

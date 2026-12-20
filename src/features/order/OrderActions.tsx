@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import {
   BottomSheet,
   Button,
-  Chip,
   EmptyState,
   FormSheet,
   Input,
@@ -12,13 +11,13 @@ import {
   Stepper,
 } from '@/components/ui';
 import { db, type DiningTable, type Order } from '@/db';
-import { printKitchen } from '@/features/printer/printJobs';
 import { loadAreasWithTables } from '@/features/tables/tablesRepo';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
 import { formatRupiah } from '@/lib/format';
 import { countItems } from './orderLines';
-import { mergeOrder, moveOrder, updateOrderInfo, voidOrder, type OrderRef } from './orderRepo';
+import { mergeOrder, moveOrder, updateOrderInfo, type OrderRef } from './orderRepo';
+import { VoidSheet } from './VoidSheet';
 
 export type ActionView = 'menu' | 'info' | 'move' | 'merge' | 'void';
 
@@ -39,7 +38,8 @@ interface Props {
 export function OrderActions(props: Props) {
   const { view, order, onClose } = props;
   if (view === 'info') return <InfoSheet {...props} />;
-  if (view === 'void' && order) return <VoidSheet {...props} order={order} />;
+  if (view === 'void' && order)
+    return <VoidSheet order={order} onClose={onClose} onVoided={props.onVoided} />;
   if ((view === 'move' || view === 'merge') && order) {
     return <TablePicker key={view} {...props} order={order} mode={view} />;
   }
@@ -225,39 +225,5 @@ function TablePicker({
         </section>
       ))}
     </BottomSheet>
-  );
-}
-
-const VOID_REASONS = ['Salah input', 'Pelanggan batal', 'Menu habis'];
-
-function VoidSheet({ order, onClose, onVoided }: Props & { order: Order }) {
-  const [reason, setReason] = useState('');
-  return (
-    <FormSheet
-      title="Batalkan order?"
-      submitLabel="Batalkan order"
-      submitVariant="danger"
-      onClose={onClose}
-      onSave={async () => {
-        await voidOrder(order.id, reason);
-        // Dapur sudah memegang tiketnya, jadi harus diberi tahu.
-        if (order.kitchenSent.length > 0) printKitchen(order);
-        showToast('Order dibatalkan');
-        onVoided();
-      }}
-    >
-      <p className="text-muted">
-        {countItems(order.items)} item senilai {formatRupiah(order.grandTotal)} dibatalkan. Order
-        tetap tercatat beserta alasannya.
-      </p>
-      <div role="group" aria-label="Alasan cepat" className="flex flex-wrap gap-2">
-        {VOID_REASONS.map((r) => (
-          <Chip key={r} selected={reason === r} onClick={() => setReason(r)}>
-            {r}
-          </Chip>
-        ))}
-      </div>
-      <Input label="Alasan" value={reason} onChange={(e) => setReason(e.target.value)} />
-    </FormSheet>
   );
 }

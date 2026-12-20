@@ -40,7 +40,7 @@ export function FormSheet({
           )}
           <div className="flex gap-3">
             {onDelete && (
-              <Button variant="secondary" size="lg" className="text-danger" onClick={onDelete}>
+              <Button variant="secondary" size="lg" className="text-danger!" onClick={onDelete}>
                 Hapus
               </Button>
             )}
